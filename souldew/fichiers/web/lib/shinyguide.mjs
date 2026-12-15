@@ -42,7 +42,7 @@ export const STORY = [
   ] },
   { cap: 34, boss: 'Elesa', type: 'Électrik', where: 'Nimbasa City', steps: [
     { at: ['Route 4'], txt: 'Bianca te donne le Cherch\'Objet. Bats Colress pour passer.', en: 'Bianca gives you the Dowsing Machine. Beat Colress to get through.' },
-    { at: ['Desert Resort', 'Relic Castle'], txt: 'Désert et Château Enfoui.', en: 'Desert Resort and Relic Castle.', opt: true },
+    { at: ['Desert Resort', 'Relic Castle'], txt: 'Le Desert Resort et le Relic Castle, à côté de la Route 4, sont facultatifs.', en: 'The Desert Resort and Relic Castle, next to Route 4, are optional.', opt: true },
     { at: ['Join Avenue'], txt: 'Traverse vers Nimbasa City.', en: 'Go through to Nimbasa City.' },
     { at: ['Nimbasa City'], txt: 'Duo contre Ingo et Emmet, aide Hugh contre la Team Plasma, puis bats Elesa.', en: 'Double battle against Ingo and Emmet, help Hugh against Team Plasma, then beat Elesa.' },
   ] },
@@ -54,8 +54,8 @@ export const STORY = [
   { cap: 45, boss: 'Skyla', type: 'Vol', where: 'Mistralton City', steps: [
     { at: ['Driftveil City', 'Pokémon World Tournament', 'PWT'], txt: 'Gagne le Pokémon World Tournament (sud de la ville), puis va au quai sud.', en: 'Win the Pokémon World Tournament (south of the city), then go to the south pier.' },
     { at: ['Plasma Frigate'], txt: 'Monte à bord avec Hugh et Cheren et bats les sbires.', en: 'Board with Hugh and Cheren and beat the grunts.' },
-    { at: ['Route 6'], txt: 'Cheren te donne la CS03 Surf.', en: 'Cheren gives you HM03 Surf.' },
-    { at: ['Mistralton Cave', 'Relic Passage'], txt: 'Grotte Chênesquelette et Passage Antique.', en: 'Mistralton Cave and Relic Passage.', opt: true },
+    { at: ['Route 6'], txt: 'Cheren te donne la CS03 Surf. Sur le pont, Cobalion passe et Rood te parle de lui.', en: 'Cheren gives you HM03 Surf. On the bridge, Cobalion runs past and Rood tells you about it.' },
+    { at: ['Mistralton Cave', 'Relic Passage'], txt: 'Mistralton Cave (en surfant vers l\'est) et le Relic Passage (près du PWT) sont facultatifs. Continue vers Chargestone Cave.', en: 'Mistralton Cave (surf east) and Relic Passage (near the PWT) are optional. Head on to Chargestone Cave.', opt: true },
     { at: ['Chargestone Cave'], txt: 'Traverse la grotte.', en: 'Go through the cave.' },
     { at: ['Mistralton City', 'Route 7', 'Celestial Tower'], txt: 'Passe par la Route 7 et la Tour Céleste, puis bats Skyla.', en: 'Go through Route 7 and Celestial Tower, then beat Skyla.' },
   ] },
@@ -70,12 +70,12 @@ export const STORY = [
     { at: ['Opelucid City'], txt: 'Bats Drayden.', en: 'Beat Drayden.' },
   ] },
   { cap: 58, boss: 'Marlon', type: 'Eau', where: 'Humilau City', steps: [
-    { at: ['Opelucid City'], txt: 'La Team Plasma attaque la ville.', en: 'Team Plasma attacks the city.' },
-    { at: ['Marine Tube', 'Route 9'], txt: 'Prends le tunnel sous-marin jusqu\'à Humilau City.', en: 'Take the Marine Tube to Humilau City.' },
-    { at: ['Humilau City'], txt: 'Retrouve Hugh, puis bats Marlon.', en: 'Meet Hugh, then beat Marlon.' },
+    { at: ['Opelucid City'], txt: 'La Team Plasma gèle la ville : bats 3 sbires, puis Zinzolin à l\'arène. Un membre de la Triade Obscure vole les Pointeaux ADN : suis-le jusqu\'à la porte de la Route 11. Ensuite, retourne à Undella Town.', en: 'Team Plasma freezes the city: beat 3 grunts, then Zinzolin at the Gym. A Shadow Triad member steals the DNA Splicers: follow him to the Route 11 gate. Then go back to Undella Town.' },
+    { at: ['Marine Tube', 'Route 9'], txt: 'Depuis Undella Town, prends le Marine Tube (tunnel sous la mer) jusqu\'à Humilau City.', en: 'Take the Marine Tube to Humilau City.' },
+    { at: ['Humilau City'], txt: 'Hugh t\'attend à la sortie. Trouve Marlon sur la jetée au nord, puis bats-le à l\'arène.', en: 'Hugh waits at the exit. Find Marlon on the pier to the north, then beat him at the Gym.' },
   ] },
   { cap: 74, boss: 'Iris', type: 'Champion', where: 'Pokémon League', steps: [
-    { at: ['Route 22', 'Humilau City'], txt: 'Va voir Terrakion, puis reviens à Humilau.', en: 'Go see Terrakion, then come back to Humilau.' },
+    { at: ['Route 22', 'Humilau City'], txt: 'Hugh t\'envoie enquêter sur la Route 22, à l\'ouest de Humilau City (Terrakion est dans le coin, facultatif).', en: 'Hugh sends you to look around Route 22, west of Humilau City (Terrakion is nearby, optional).' },
     { at: ['Seaside Cave', 'Route 21'], txt: 'Utilise Force et la machine de Colress pour passer.', en: 'Use Strength and the Colress Machine to get through.' },
     { at: ['Plasma Frigate'], txt: 'Avec Hugh, bats Zinzolin au poste de commande.', en: 'With Hugh, beat Zinzolin in the command room.' },
     { at: ['Giant Chasm'], txt: 'Affronte la Team Plasma jusqu\'au bout.', en: 'Face Team Plasma to the very end.' },
