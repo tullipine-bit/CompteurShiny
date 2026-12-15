@@ -2,6 +2,9 @@
 
 **Créé par [tullipine-bit](https://github.com/tullipine-bit)** · © 2026 tullipine-bit
 
+[![Téléchargements](https://img.shields.io/github/downloads/tullipine-bit/CompteurShiny/total?label=t%C3%A9l%C3%A9chargements&color=ffd447&style=for-the-badge)](https://github.com/tullipine-bit/CompteurShiny/releases) [![Version](https://img.shields.io/github/v/release/tullipine-bit/CompteurShiny?label=version&color=3be3ff&style=for-the-badge)](https://github.com/tullipine-bit/CompteurShiny/releases/latest)
+
+
 Un compteur de shinies **100 % automatique** pour Pokémon Noir 2 / Blanc 2 et **Boundless Black 2** : il reconnaît chaque Pokémon sauvage combattu, devine ta chasse, compte la chaîne et te prévient dès qu'un shiny apparaît.
 
 Il existe en deux versions :
@@ -19,8 +22,11 @@ Il existe en deux versions :
 
 ## Télécharger
 
-- **BetaCompteur** : [`docs/telechargements/BetaCompteur.zip`](docs/telechargements/BetaCompteur.zip) — extraire, puis lancer `CompteurShiny.exe`. Rien à installer.
-- **Version Souldew** : [`docs/telechargements/CompteurShiny-Souldew.zip`](docs/telechargements/CompteurShiny-Souldew.zip) — fermer Souldew, extraire, lancer `INSTALLER.bat`. `DESINSTALLER.bat` remet Souldew comme avant.
+Les fichiers sont aussi sur la page [Releases](https://github.com/tullipine-bit/CompteurShiny/releases/latest).
+
+
+- **BetaCompteur** : [**BetaCompteur.zip**](https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/BetaCompteur.zip) — extraire, puis lancer `CompteurShiny.exe`. Rien à installer.
+- **Version Souldew** : [**CompteurShiny-Souldew.zip**](https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/CompteurShiny-Souldew.zip) — fermer Souldew, extraire, lancer `INSTALLER.bat`. `DESINSTALLER.bat` remet Souldew comme avant.
 
 Windows peut afficher « Windows a protégé votre ordinateur » (programme non signé) : **Informations complémentaires** → **Exécuter quand même**.
 
