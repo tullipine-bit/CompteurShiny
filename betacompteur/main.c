@@ -833,6 +833,8 @@ __declspec(dllimport) int WINAPI GdipDeletePath(GpPath *);
 __declspec(dllimport) int WINAPI GdipAddPathArcI(GpPath *, INT, INT, INT, INT, float, float);
 __declspec(dllimport) int WINAPI GdipClosePathFigure(GpPath *);
 __declspec(dllimport) int WINAPI GdipFillPath(GpGraphics *, GpBrush *, GpPath *);
+__declspec(dllimport) int WINAPI GdipSetClipRectI(GpGraphics *, int, int, int, int, int);
+__declspec(dllimport) int WINAPI GdipResetClip(GpGraphics *);
 __declspec(dllimport) int WINAPI GdipDrawPath(GpGraphics *, GpPen *, GpPath *);
 __declspec(dllimport) int WINAPI GdipFillEllipseI(GpGraphics *, GpBrush *, INT, INT, INT, INT);
 __declspec(dllimport) int WINAPI GdipDrawEllipseI(GpGraphics *, GpPen *, INT, INT, INT, INT);
@@ -1604,6 +1606,7 @@ static ULONGLONG g_sv_mtime;
 static HWND g_guide;
 static RECT g_g_btn;                          /* « Choisir ma sauvegarde » */
 static int g_g_hover;
+static int g_g_scroll, g_g_max;   /* le guide défile à la molette quand les étapes dépassent */
 
 static uint16_t sv_crc16(const uint8_t *d, int n) {
     uint16_t c = 0xFFFF;
@@ -1688,7 +1691,7 @@ static void guide_avancer(void) {
     if (lieu[0])
         for (int i = g_gstep; i < S_->n; i++) {
             int ok = 0;
-            for (int k = 0; k < 10 && S_->e[i].at[k]; k++) if (g_lieu_egal(lieu, S_->e[i].at[k])) ok = 1;
+            for (int k = 0; k < 12 && S_->e[i].at[k]; k++) if (g_lieu_egal(lieu, S_->e[i].at[k])) ok = 1;
             if (ok && S_->e[i].after && !lieu_vu(S_->e[i].after)) ok = 0;
             if (ok) { g_gstep = i; break; }
         }
@@ -1751,6 +1754,14 @@ static void guide_peindre(HWND h) {
         }
     }
     y += S(40);
+    /* la zone qui défile : sous le titre, au-dessus du bas (sauvegarde + bouton) */
+    int top0 = y, fy0 = H - S(78);
+    if (g_g_scroll > g_g_max) g_g_scroll = g_g_max;
+    if (g_g_scroll < 0) g_g_scroll = 0;
+    int sdc = SaveDC(dc);
+    IntersectClipRect(dc, 0, top0, W, fy0 - S(4));
+    GdipSetClipRectI(g, 0, top0, W, fy0 - S(4) - top0, 0);
+    y -= g_g_scroll;
 
     if (!g_sv_ok) {
         texte(dc, f_info, C_MUTED, p, y, w, S(80),
@@ -1765,26 +1776,27 @@ static void guide_peindre(HWND h) {
         const Etape *ce = &S_->e[g_gstep];
         int jo = S_->johto;
         int champ = !wcscmp(jo ? ce->type : S_->type, L"Champion");
-        int cap = S_->cap, over = !jo && g_sv_top > cap;
+        int cap = S_->cap, over = jo ? (ce->lv && g_sv_top && g_sv_top < ce->lv - 5) : g_sv_top > cap;
+        int defi = jo && !wcscmp(ce->type, L"D\u00e9fi");
         /* objectif */
         int oh = S(70);
         gp_rrect(g, p, y, w, oh, S(12), ARGB(255, RGB(28, 34, 80)), ARGB(255, RGB(48, 57, 122)), 1.0f);
         int cw = S(74);
         gp_rrect(g, p + w - cw - S(10), y + S(10), cw, oh - S(20), S(10), ARGB(255, RGB(16, 20, 58)),
                  ARGB(160, over ? C_RED : C_GREEN), 1.2f);
-        if (jo) { if (champ) wcscpy(buf, T(L"OBJECTIF FINAL DE JOHTO", L"FINAL JOHTO GOAL")); else swprintf(buf, 300, T(L"BADGE DE JOHTO %d", L"JOHTO BADGE %d"), g_gstep + 1); }
+        if (jo) { if (champ) wcscpy(buf, T(L"LIGUE DE JOHTO", L"JOHTO LEAGUE")); else if (defi) wcscpy(buf, T(L"D\u00c9FI FINAL", L"FINAL CHALLENGE")); else swprintf(buf, 300, T(L"BADGE DE JOHTO %d", L"JOHTO BADGE %d"), g_gstep + 1); }
         else if (champ) wcscpy(buf, T(L"OBJECTIF FINAL", L"FINAL GOAL")); else swprintf(buf, 300, L"BADGE %d", g_sv_badges + 1);
         texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), w - cw - S(30), S(14), buf, DT_SINGLELINE);
-        if (jo) { if (champ) wcscpy(buf, T(L"Ligue de Johto", L"Johto League")); else swprintf(buf, 300, L"%ls · %ls", ce->boss, type_txt(ce->type)); }
+        if (jo) { if (champ) wcscpy(buf, T(L"Conseil 4 \u00b7 Lance", L"Elite Four \u00b7 Lance")); else if (defi) wcscpy(buf, L"Red"); else swprintf(buf, 300, L"%ls · %ls", ce->boss, type_txt(ce->type)); }
         else if (champ) wcscpy(buf, T(L"Ligue Pokémon · Iris", L"Pokémon League · Iris")); else swprintf(buf, 300, L"%ls · %ls", S_->boss, type_txt(S_->type));
         texte(dc, f_titre, C_GOLD, p + S(12), y + S(25), w - cw - S(30), S(22), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
         texte(dc, f_info, RGB(200, 205, 232), p + S(12), y + S(47), w - cw - S(30), S(16), jo ? ce->ou : champ ? L"Victory Road" : S_->ou,
               DT_SINGLELINE | DT_END_ELLIPSIS);
         int cx = p + w - cw - S(10);
-        texte(dc, f_carte_lbl, C_MUTED, cx, y + S(14), cw, S(12), jo ? T(L"TON ÉQUIPE", L"YOUR TEAM") : T(L"NIV. MAX", L"LEVEL CAP"), DT_SINGLELINE | DT_CENTER);
-        swprintf(buf, 300, L"%d", jo ? g_sv_top : cap);
+        texte(dc, f_carte_lbl, C_MUTED, cx, y + S(14), cw, S(12), jo ? (ce->lv ? T(L"SON AS", L"THEIR ACE") : T(L"TON ÉQUIPE", L"YOUR TEAM")) : T(L"NIV. MAX", L"LEVEL CAP"), DT_SINGLELINE | DT_CENTER);
+        swprintf(buf, 300, L"%d", jo ? (ce->lv ? ce->lv : g_sv_top) : cap);
         texte(dc, f_titre, over ? C_RED : C_GREEN, cx, y + S(26), cw, S(20), buf, DT_SINGLELINE | DT_CENTER);
-        if (jo) texte(dc, f_etat, C_MUTED, cx, y + S(44), cw, S(14), T(L"niv. max", L"top level"), DT_SINGLELINE | DT_CENTER);
+        if (jo && !ce->lv) texte(dc, f_etat, C_MUTED, cx, y + S(44), cw, S(14), T(L"niv. max", L"top level"), DT_SINGLELINE | DT_CENTER);
         else if (g_sv_top) {
             swprintf(buf, 300, L"%lstoi : %d", over ? L"⚠ " : L"", g_sv_top);
             texte(dc, f_etat, over ? C_RED : C_MUTED, cx, y + S(44), cw, S(14), buf, DT_SINGLELINE | DT_CENTER);
@@ -1834,17 +1846,37 @@ static void guide_peindre(HWND h) {
                   T(S_->e[i].txt, S_->e[i].en), DT_WORDBREAK);
             y += lh + S(6);
         }
-        if (jo) {
-            texte(dc, f_etat, C_MUTED, p, y, w, S(46), T(L"Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. "
-                  L"Le guide avance avec les lieux où tu sauvegardes. Après les 8 badges, d'après des joueurs : ticket de bateau à Violet City, puis bateau d'Olivine City vers Kanto.",
-                  L"Johto: HeartGold/SoulSilver Gym order, Boundless may change it. "
-                  L"The guide moves on with the places where you save. After the 8 badges, according to players: boat ticket in Violet City, then the boat from Olivine City to Kanto."), DT_WORDBREAK);
-            y += S(46);
-        } else if (g_sv_badges >= 8) {
-            texte(dc, f_etat, C_MUTED, p, y, w, S(30), T(L"Après la Ligue, Boundless ouvre Johto : le guide y passe dès que tu sauvegardes là-bas.", L"After the League, Boundless opens Johto: the guide switches as soon as you save there."), DT_WORDBREAK);
-            y += S(30);
+        {
+            const wchar_t *pied = jo
+                ? T(L"Johto de Boundless Black 2 : ordre, champions et niveaux (mode Normal) de la documentation officielle du hack. "
+                    L"Johto n'a pas de niveau max. Le guide avance avec les lieux où tu sauvegardes.",
+                    L"Boundless Black 2 Johto: order, leaders and levels (Normal mode) from the hack's official documentation. "
+                    L"Johto has no level cap. The guide moves on with the places where you save.")
+                : g_sv_badges >= 8
+                ? T(L"Après la Ligue, Boundless ouvre Johto. D'après des joueurs : va chez Hilbert/Hilda (N t'attend dehors), appelle Bianca, "
+                    L"puis N t'appelle : rejoins-le à la grande roue de Nimbasa City et prends le bateau au port de Castelia City. "
+                    L"Le guide passe à Johto dès que tu y sauvegardes.",
+                    L"After the League, Boundless opens Johto. According to players: go to Hilbert/Hilda's house (N is waiting outside), call Bianca, "
+                    L"then N calls you: meet him at the Nimbasa City Ferris wheel and take the boat at the Castelia City port. "
+                    L"The guide switches to Johto as soon as you save there.")
+                : NULL;
+            if (pied) {
+                int ph = texte_h(dc, f_etat, pied, w) + S(6);
+                texte(dc, f_etat, C_MUTED, p, y, w, ph, pied, DT_WORDBREAK);
+                y += ph;
+            }
         }
     }
+
+    g_g_max = y + g_g_scroll + S(6) - (fy0 - S(4));
+    if (g_g_max < 0) g_g_max = 0;
+    if (g_g_max > 0) {   /* une petite barre de défilement */
+        int vh = fy0 - S(4) - top0, bh = vh * vh / (vh + g_g_max);
+        if (bh < S(24)) bh = S(24);
+        gp_rrect(g, W - S(6), top0 + (vh - bh) * g_g_scroll / g_g_max, S(4), bh, S(2), ARGB(110, C_CYAN), 0, 0);
+    }
+    GdipResetClip(g);
+    RestoreDC(dc, sdc);
 
     /* bas : la sauvegarde lue + bouton */
     int fy = H - S(78);
@@ -1899,6 +1931,7 @@ static LRESULT CALLBACK GuideProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_MOUSELEAVE: g_g_hover = 0; InvalidateRect(h, NULL, FALSE); return 0;
+    case WM_MOUSEWHEEL: g_g_scroll -= GET_WHEEL_DELTA_WPARAM(wp) * S(60) / WHEEL_DELTA; InvalidateRect(h, NULL, FALSE); return 0;
     case WM_LBUTTONDOWN: {
         POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         if (PtInRect(&g_g_btn, pt)) guide_choisir_save(h);
@@ -2377,7 +2410,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                               : T(L"Désactivé : le compteur ne démarre plus avec Windows.", L"Off: the counter no longer starts with Windows."),
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
         } else if (c == 11)
-            MessageBoxW(h, T(L"Compteur Shiny v1.1\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.1\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
+            MessageBoxW(h, T(L"Compteur Shiny v1.3\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.3\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
                         T(L"À propos", L"About"), MB_OK | MB_ICONINFORMATION);
         else if (c == 12) {
             g_en = !g_en;

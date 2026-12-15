@@ -1,5 +1,10 @@
-COMPTEUR SHINY v1.1 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
+COMPTEUR SHINY v1.3 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
 ==================================================================================
+
+NOUVEAU (v1.3) : le Guide suit l'histoire de Johto de Boundless Black 2
+(Olivine, Cianwood, Ecruteak... jusqu'a Lance et Red), avec le niveau de
+l'as de chaque adversaire. La fenetre du Guide defile a la molette.
+
 Cree par tullipine-bit - (c) 2026 tullipine-bit - github.com/tullipine-bit/CompteurShiny
 English: right-click the window > "Language: English" (see README_EN.txt).
 

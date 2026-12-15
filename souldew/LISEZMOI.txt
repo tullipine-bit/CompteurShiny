@@ -6,6 +6,10 @@ Un compteur de shiny integre a Souldew : il compte tout seul les rencontres
 sauvages, la chaine, les shinies trouves, avec alerte, Pokedex, historique et
 liste des Pokemon de la zone.
 
+NOUVEAU (v1.3)
+- Le Guide suit l'histoire de Johto de Boundless Black 2 (ordre des arenes,
+  Team Flare, Lance, Red), avec le niveau de l'as de chaque adversaire.
+
 NOUVEAU (v1.2)
 - Onglet "Ou trouver" : ou vit chaque Pokemon, route par route, lu dans ta
   ROM (si ton jeu est randomise, ce sont TES Pokemon).

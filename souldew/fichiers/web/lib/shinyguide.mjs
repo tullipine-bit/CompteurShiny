@@ -6,7 +6,7 @@
 import { html, useEffect, useState } from '/vendor/htm-preact.mjs';
 import { tr, LANG } from './shinycounter.mjs';
 
-const TYPES_EN = {"Acier": "Steel", "Combat": "Fighting", "Dragon": "Dragon", "Eau": "Water", "Glace": "Ice", "Insecte": "Bug", "Normal": "Normal", "Poison": "Poison", "Sol": "Ground", "Spectre": "Ghost", "Vol": "Flying", "Électrik": "Electric", "Champion": "Champion", "Johto": "Johto"};
+const TYPES_EN = {"Acier": "Steel", "Combat": "Fighting", "Dragon": "Dragon", "Eau": "Water", "Glace": "Ice", "Insecte": "Bug", "Normal": "Normal", "Poison": "Poison", "Sol": "Ground", "Spectre": "Ghost", "Vol": "Flying", "Électrik": "Electric", "Champion": "Champion", "Johto": "Johto", "Défi": "Challenge"};
 const ty = (t) => (LANG === 'en' ? TYPES_EN[t] || t : t);
 const txt = (s) => (LANG === 'en' && s.en ? s.en : s.txt);
 const bossEn = (b) => (b === 'Ligue de Johto' ? tr(b, 'Johto League') : b);
@@ -83,29 +83,31 @@ export const STORY = [
     { at: ['Victory Road'], txt: 'Monte jusqu\'à la Ligue (8 badges nécessaires).', en: 'Climb up to the League (8 badges needed).' },
     { at: ['Pokémon League'], txt: 'Bats le Conseil 4, puis Iris.', en: 'Beat the Elite Four, then Iris.' },
   ] },
-  // Johto (Boundless Black 2, après la Ligue) : l'ordre des arènes de HeartGold/SoulSilver – les champions de la
-  // documentation du hack, dans cet ordre (Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair) ; les lieux
-  // tels que la ROM les nomme (zones de Johto, romloc.mjs gen5ZoneLocations). Le hack ne dit pas son ordre exact :
-  // le guide avance par les lieux, pas par les badges (ceux de Johto ne sont pas lus).
+  // Johto de Boundless Black 2 (après la Ligue) : l'histoire DU HACK, pas celle de HeartGold/SoulSilver. Ordre, champions,
+  // niveaux (mode Normal) et événements : documentation officielle du hack (magickappy.github.io/boundless-black-2/docs,
+  // onglet Trainers, phase Johto, rangé dans l'ordre de l'histoire). On arrive en bateau à Olivine City.
+  // Le guide avance par les lieux (romloc.mjs gen5ZoneLocations), les badges de Johto n'étant pas lus.
   { johto: true, cap: null, boss: 'Johto', type: 'Johto', where: 'Johto', steps: [
-    { at: ['New Bark Town', 'Route 29', 'Cherrygrove City', 'Route 30', 'Route 31', 'Dark Cave', 'Violet City', 'Sprout Tower', 'Ruins of Alph'],
-      boss: 'Falkner', type: 'Vol', where: 'Violet City', txt: 'Va jusqu\'à Violet City et bats Falkner (Vol).', en: 'Go to Violet City and beat Falkner (Flying).' },
-    { at: ['Route 32', 'Union Cave', 'Route 33', 'Azalea Town', 'Slowpoke Well'],
-      boss: 'Bugsy', type: 'Insecte', where: 'Azalea Town', txt: 'Route 32 et Union Cave jusqu\'à Azalea Town : chasse la Team Rocket du Slowpoke Well, puis bats Bugsy.', en: 'Route 32 and Union Cave to Azalea Town: drive Team Rocket out of Slowpoke Well, then beat Bugsy.' },
-    { at: ['Ilex Forest', 'Ilex Forest Gate', 'Route 34', 'Goldenrod City'],
-      boss: 'Whitney', type: 'Normal', where: 'Goldenrod City', txt: 'Traverse Ilex Forest et la Route 34 jusqu\'à Goldenrod City, puis bats Whitney.', en: 'Go through Ilex Forest and Route 34 to Goldenrod City, then beat Whitney.' },
-    { at: ['Route 35', 'National Park', 'Route 36', 'Route 37', 'Ecruteak City', 'Burned Tower', 'Bell Tower'],
-      boss: 'Morty', type: 'Spectre', where: 'Ecruteak City', txt: 'Routes 35 à 37 jusqu\'à Ecruteak City (Burned Tower), puis bats Morty.', en: 'Routes 35 to 37 to Ecruteak City (Burned Tower), then beat Morty.' },
-    { at: ['Route 38', 'Route 39', 'Olivine Lighthouse', 'Route 40', 'Route 41', 'Whirl Islands', 'Cianwood City'],
-      boss: 'Chuck', type: 'Combat', where: 'Cianwood City', txt: 'Va à Olivine City (Jasmine est au phare), traverse la mer jusqu\'à Cianwood City et bats Chuck.', en: 'Go to Olivine City (Jasmine is at the lighthouse), cross the sea to Cianwood City and beat Chuck.' },
-    { at: ['Olivine City', 'Olivine Lighthouse'], after: 'Cianwood City',
-      boss: 'Jasmine', type: 'Acier', where: 'Olivine City', txt: 'Rapporte le remède de Cianwood au phare, puis bats Jasmine à Olivine City.', en: 'Bring the medicine from Cianwood to the lighthouse, then beat Jasmine in Olivine City.' },
-    { at: ['Route 42', 'Mt. Mortar', 'Mahogany Town', 'Lake of Rage', 'Route 43'],
-      boss: 'Pryce', type: 'Glace', where: 'Mahogany Town', txt: 'Route 42 jusqu\'à Mahogany Town et au Lake of Rage, puis bats Pryce.', en: 'Route 42 to Mahogany Town and the Lake of Rage, then beat Pryce.' },
-    { at: ['Route 44', 'Ice Path', 'Blackthorn City', 'Dragon\'s Den'],
-      boss: 'Clair', type: 'Dragon', where: 'Blackthorn City', txt: 'Route 44 et Ice Path jusqu\'à Blackthorn City, puis bats Clair.', en: 'Route 44 and Ice Path to Blackthorn City, then beat Clair.' },
-    { at: ['Route 45', 'Route 46', 'Route 27', 'Route 26', 'Tohjo Falls', 'Indigo Plateau', 'Route 28'],
-      boss: 'Ligue de Johto', type: 'Champion', where: 'Indigo Plateau', txt: 'Routes 26 et 27 puis Victory Road jusqu\'à l\'Indigo Plateau : bats la Ligue de Johto.', en: 'Routes 26 and 27, then Victory Road to the Indigo Plateau: beat the Johto League.' },
+    { at: ['Olivine City', 'Olivine Lighthouse', 'Route 39'], boss: 'Jasmine', type: 'Acier', where: 'Olivine City', lv: 83,
+      txt: 'Le bateau te dépose à Olivine City : bats Jasmine, la première arène de Johto.', en: 'The boat drops you in Olivine City: beat Jasmine, the first Johto Gym.' },
+    { at: ['Route 40', 'Route 41', 'Whirl Islands', 'Cianwood City'], boss: 'Chuck', type: 'Combat', where: 'Cianwood City', lv: 82,
+      txt: 'Traverse la mer (Routes 40 et 41) jusqu\'à Cianwood City, puis bats Chuck. Eusine t\'y attend aussi.', en: 'Cross the sea (Routes 40 and 41) to Cianwood City, then beat Chuck. Eusine is waiting there too.' },
+    { at: ['Route 47', 'Cliff Cave', 'Cliff Edge Gate', 'Route 38', 'Ecruteak City', 'Burned Tower', 'Bell Tower', 'Bellchime Trail', 'Dance Theater'], boss: 'Morty', type: 'Spectre', where: 'Ecruteak City', lv: 84,
+      txt: 'Route 47 puis Route 38 jusqu\'à Ecruteak City. La Team Rocket attaque la ville : combats en duo avec Silver puis avec Lyra. Ensuite, bats Morty. La Bell Tower (Hilbert et Hilda, niv. 103) est très dure : garde-la pour la fin.', en: 'Route 47 then Route 38 to Ecruteak City. Team Rocket attacks the city: team up with Silver, then with Lyra. Then beat Morty. The Bell Tower (Hilbert and Hilda, Lv 103) is very hard: keep it for the end.' },
+    { at: ['Route 37', 'Route 36', 'Violet City', 'Sprout Tower'], boss: 'Falkner', type: 'Vol', where: 'Violet City', lv: 84,
+      txt: 'Routes 37 et 36 jusqu\'à Violet City. Monte la Sprout Tower (Silver et le Sage Li), puis bats Falkner.', en: 'Routes 37 and 36 to Violet City. Climb the Sprout Tower (Silver and Elder Li), then beat Falkner.' },
+    { at: ['Route 32', 'Ruins of Alph', 'Union Cave', 'Route 33', 'Azalea Town', 'Slowpoke Well', 'Route 31', 'Route 30', 'Route 29', 'Cherrygrove City', 'New Bark Town', 'Dark Cave'], boss: 'Bugsy', type: 'Insecte', where: 'Azalea Town', lv: 89,
+      txt: 'Route 32 et Union Cave jusqu\'à Azalea Town. La Team Flare (l\'admin Mable) occupe le Slowpoke Well : chasse-la, puis bats Bugsy. Les Routes 29 à 31 sont facultatives.', en: 'Route 32 and Union Cave to Azalea Town. Team Flare (admin Mable) is in the Slowpoke Well: drive them out, then beat Bugsy. Routes 29 to 31 are optional.' },
+    { at: ['Ilex Forest', 'Route 34', 'Route 35', 'National Park', 'Goldenrod City'], boss: 'Whitney', type: 'Normal', where: 'Goldenrod City', lv: 92,
+      txt: 'Ilex Forest (Team Rocket, en duo avec Lyra) puis Route 34 jusqu\'à Goldenrod City. La Team Flare y est, avec Bryony et leur chef Lysandre : bats-les, puis bats Whitney.', en: 'Ilex Forest (Team Rocket, team up with Lyra), then Route 34 to Goldenrod City. Team Flare is there with Bryony and their boss Lysandre: beat them, then beat Whitney.' },
+    { at: ['Route 42', 'Mt. Mortar', 'Route 43', 'Lake of Rage', 'Mahogany Town'], boss: 'Pryce', type: 'Glace', where: 'Mahogany Town', lv: 93,
+      txt: 'Repasse par Ecruteak et prends la Route 42 (Mt. Mortar) jusqu\'à Mahogany Town et au Lake of Rage. Bats la Team Flare de Mahogany (Xerosic et Aliana, en duo avec Calem), puis Pryce.', en: 'Go back through Ecruteak and take Route 42 (Mt. Mortar) to Mahogany Town and the Lake of Rage. Beat Team Flare in Mahogany (Xerosic and Aliana, team up with Calem), then Pryce.' },
+    { at: ['Route 44', 'Ice Path', 'Blackthorn City', 'Dragon\'s Den'], boss: 'Clair', type: 'Dragon', where: 'Blackthorn City', lv: 93,
+      txt: 'Route 44 et Ice Path jusqu\'à Blackthorn City : bats Clair. Dans le Dragon\'s Den, Proton de la Team Rocket t\'attend.', en: 'Route 44 and Ice Path to Blackthorn City: beat Clair. In the Dragon\'s Den, Team Rocket\'s Proton is waiting.' },
+    { at: ['Route 45', 'Route 46', 'Route 27', 'Route 26', 'Tohjo Falls', 'Victory Road', 'Indigo Plateau'], boss: 'Ligue de Johto', type: 'Champion', where: 'Indigo Plateau', lv: 99,
+      txt: 'Routes 45 et 46, puis Routes 27 et 26 et la Victory Road (Silver t\'y attend) jusqu\'à l\'Indigo Plateau : bats Will, Koga, Bruno, Karen, puis Lance.', en: 'Routes 45 and 46, then Routes 27 and 26 and Victory Road (Silver is waiting) to the Indigo Plateau: beat Will, Koga, Bruno, Karen, then Lance.' },
+    { at: ['Mt. Silver', 'Mt. Silver Summit', 'Sinjoh Ruins'], boss: 'Red', type: 'Défi', where: 'Mt. Silver', lv: 103, opt: true,
+      txt: 'Défi final : Red t\'attend au sommet du Mt. Silver. Cynthia est aussi aux Sinjoh Ruins, et Hilbert et Hilda à la Bell Tower.', en: 'Final challenge: Red is waiting at the top of Mt. Silver. Cynthia is also at the Sinjoh Ruins, and Hilbert and Hilda at the Bell Tower.' },
   ] },
 ];
 const JOHTO = STORY.length - 1;
@@ -175,12 +177,14 @@ export function GuidePanel({ counter, badges, place, team, rom = null, zone = nu
 
     <div class="gobj">
       <div>
-        <small>${jo ? (champ ? tr('OBJECTIF FINAL DE JOHTO', 'FINAL JOHTO GOAL') : tr(`BADGE DE JOHTO ${g.step + 1}`, `JOHTO BADGE ${g.step + 1}`)) : champ ? tr('OBJECTIF FINAL', 'FINAL GOAL') : `BADGE ${badges + 1}`}</small>
-        <b>${jo ? (champ ? tr('Ligue de Johto', 'Johto League') : `${cur.boss} · ${ty(cur.type)}`) : champ ? tr('Ligue Pokémon · Iris', 'Pokémon League · Iris') : `${S.boss} · ${ty(S.type)}`}</b>
+        <small>${jo ? (champ ? tr('LIGUE DE JOHTO', 'JOHTO LEAGUE') : cur.type === 'Défi' ? tr('DÉFI FINAL', 'FINAL CHALLENGE') : tr(`BADGE DE JOHTO ${g.step + 1}`, `JOHTO BADGE ${g.step + 1}`)) : champ ? tr('OBJECTIF FINAL', 'FINAL GOAL') : `BADGE ${badges + 1}`}</small>
+        <b>${jo ? (champ ? tr('Conseil 4 · Lance', 'Elite Four · Lance') : cur.type === 'Défi' ? 'Red' : `${cur.boss} · ${ty(cur.type)}`) : champ ? tr('Ligue Pokémon · Iris', 'Pokémon League · Iris') : `${S.boss} · ${ty(S.type)}`}</b>
         <span class="gw">${jo ? cur.where : champ ? 'Victory Road' : S.where}</span>
       </div>
       ${cap != null ? html`<div class=${`gcap${over ? ' over' : ''}`} title=${over ? tr('Au-dessus du niveau max, ton Pokémon ne gagne plus d\'expérience', 'Above the level cap, your Pokémon gains no more experience') : tr('Niveau max avant ce combat', 'Level cap before this battle')}>
         <small>${tr('NIV. MAX', 'LEVEL CAP')}</small><b>${cap}</b>${top ? html`<span>${over ? '⚠ ' : ''}${tr('toi', 'you')} : ${top}</span>` : ''}
+      </div>` : jo && cur.lv ? html`<div class=${`gcap${top && top < cur.lv - 5 ? ' over' : ''}`} title=${tr('Niveau du meilleur Pokémon de l\'adversaire (mode Normal)', 'Level of the opponent\'s best Pokémon (Normal mode)')}>
+        <small>${tr('SON AS', 'THEIR ACE')}</small><b>${cur.lv}</b>${top ? html`<span>${top < cur.lv - 5 ? '⚠ ' : ''}${tr('toi', 'you')} : ${top}</span>` : ''}
       </div>` : top ? html`<div class="gcap"><small>${tr('TON ÉQUIPE', 'YOUR TEAM')}</small><b>${top}</b><span>${tr('niv. max', 'top level')}</span></div>` : ''}
     </div>
 
@@ -196,8 +200,8 @@ export function GuidePanel({ counter, badges, place, team, rom = null, zone = nu
         <span class="dot">${i < g.step ? '✓' : i + 1}</span>
         <div><b>${jo ? `${s.where} · ${bossEn(s.boss)}` : s.at[0]}${s.opt ? html` <em>${tr('facultatif', 'optional')}</em>` : ''}</b><span>${txt(s)}</span></div></li>`)}</ol>`}
 
-    ${jo ? html`<div class="gfoot">${tr('Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. Le guide avance avec les lieux où tu vas. Après les 8 badges, d\'après des joueurs : ticket de bateau à Violet City, puis bateau d\'Olivine City vers Kanto.', 'Johto: HeartGold/SoulSilver Gym order, Boundless may change it. The guide moves on with the places you visit. After the 8 badges, according to players: get the boat ticket in Violet City, then take the boat from Olivine City to Kanto.')}</div>`
-      : badges >= 8 && html`<div class="gfoot">${tr('Après la Ligue, Boundless ouvre Johto : le guide passe à Johto dès que tu y arrives.', 'After the League, Boundless opens Johto: the guide switches to Johto as soon as you get there.')}</div>`}
+    ${jo ? html`<div class="gfoot">${tr('Johto de Boundless Black 2 : ordre, champions et niveaux (mode Normal) de la documentation officielle du hack. Johto n\'a pas de niveau max. Le guide avance avec les lieux où tu vas.', 'Boundless Black 2 Johto: order, leaders and levels (Normal mode) from the hack\'s official documentation. Johto has no level cap. The guide moves on with the places you visit.')}</div>`
+      : badges >= 8 && html`<div class="gfoot">${tr('Après la Ligue, Boundless ouvre Johto. D\'après des joueurs : va chez Hilbert/Hilda (N t\'attend dehors), appelle Bianca, puis N t\'appelle : rejoins-le à la grande roue de Nimbasa City, et prends le bateau au port de Castelia City. Le guide passe à Johto dès que tu y arrives.', 'After the League, Boundless opens Johto. According to players: go to Hilbert/Hilda\'s house (N is waiting outside), call Bianca, then N calls you: meet him at the Nimbasa City Ferris wheel and take the boat at the Castelia City port. The guide switches to Johto as soon as you get there.')}</div>`}
     ${place && html`<div class="gfoot">${tr('Tu es à', 'You are at')} <b>${place}</b> · ${tr('le guide avance tout seul', 'the guide moves on by itself')}</div>`}
   </div>`;
 }

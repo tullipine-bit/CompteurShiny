@@ -63,7 +63,7 @@ Le site avec le tutoriel illustré : **https://tullipine-bit.github.io/CompteurS
 - Le compteur lit la mémoire de l'émulateur : il ne modifie **jamais** la ROM ni la sauvegarde.
 - Un Pokémon est **shiny** selon la règle exacte du jeu (valeur shiny < 8, vérifiée dans le code ARM9 de Black 2 et de Boundless). Le taux affiché (1 sur 171 avec le Charme Chroma, réglable) ne sert qu'aux estimations.
 - Les Pokémon des dresseurs et tes propres Pokémon (ils ont une date de capture) ne comptent jamais.
-- Le **Guide** suit l'histoire de Black 2, que Boundless garde. Il lit tes badges et ton lieu (en direct dans Souldew, dans la sauvegarde `.sav` pour BetaCompteur). À Johto, le guide passe aux 8 arènes de Johto (ordre de HeartGold/SoulSilver) et avance avec les lieux visités.
+- Le **Guide** suit l'histoire de Black 2, que Boundless garde. Il lit tes badges et ton lieu (en direct dans Souldew, dans la sauvegarde `.sav` pour BetaCompteur). À Johto, il suit **l'histoire de Johto de Boundless Black 2** (documentation officielle du hack) : Jasmine à Olivine City, Chuck à Cianwood, Morty, Falkner, Bugsy, Whitney, Pryce, Clair, puis Lance et Red, avec la Team Flare et la Team Rocket. Il montre le niveau de l'as de chaque adversaire et avance avec les lieux visités.
 
 ## Contenu du dépôt
 
@@ -103,7 +103,7 @@ Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALL
 - Counts every **wild battle** by itself (never trainers, never your own Pokémon), with encounters, chain, phases, time, encounters/hour and an odds bar.
 - Shiny alert: banner, sound, Windows notification, "No spoil" mode. Uses the game's exact shiny rule: no false shinies.
 - Pokédex with a ★ My shinies tab, shiny gallery, history, −1 / +1 buttons, backup / restore of your numbers.
-- **Adventure guide**: next badge, level cap and next story step, for Unova and Johto.
+- **Adventure guide**: next badge, level cap and next story step, for Unova and Boundless Black 2's own Johto story (each opponent's ace level).
 - **Where to find** (Souldew): every wild Pokémon of *your* ROM, route by route — randomized games included.
 - **Teams** (Souldew): search the strategy teams of [Coup Critique](https://www.coupcritique.fr), open a team sheet, copy it for Showdown.
 - Every tab can be folded (▴) or closed (✕).

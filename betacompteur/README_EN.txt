@@ -1,5 +1,10 @@
-SHINY COUNTER v1.1 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
+SHINY COUNTER v1.3 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
 ==================================================================================
+
+NEW (v1.3): the Guide follows Boundless Black 2's own Johto story
+(Olivine, Cianwood, Ecruteak... up to Lance and Red), with each
+opponent's ace level. The Guide window scrolls with the mouse wheel.
+
 Made by tullipine-bit - (c) 2026 tullipine-bit - github.com/tullipine-bit/CompteurShiny
 
 ENGLISH: right-click the window > "Language: English". (Clic droit > "Langue : Francais" pour revenir.)
