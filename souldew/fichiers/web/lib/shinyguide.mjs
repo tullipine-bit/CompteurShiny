@@ -182,7 +182,7 @@ export const STORY = [
       S("Un membre de la Triade Obscure vole les Pointeaux ADN : affronte-le à la porte de la Route 11.", "A Shadow Triad member steals the DNA Splicers: face him at the Route 11 gate."),
       S("Hugh et Cheren t'appellent : le navire est près de Humilau City. Retourne à Undella Town.", "Hugh and Cheren call: the ship is near Humilau City. Go back to Undella Town."),
     ] },
-    { at: ["Marine Tube", "Route 9"], txt: "Depuis Undella Town, prends le Marine Tube (tunnel sous la mer) jusqu'à Humilau City.", en: "From Undella Town, take the Marine Tube (undersea tunnel) to Humilau City." },
+    { at: ["Marine Tube"], txt: "Depuis Undella Town, prends le Marine Tube (tunnel sous la mer) jusqu'à Humilau City.", en: "From Undella Town, take the Marine Tube (undersea tunnel) to Humilau City." },
     { at: ["Humilau City"], txt: "Hugh t'attend à la sortie. Trouve Marlon sur la jetée au nord, puis bats-le à l'arène.", en: "Hugh waits at the exit. Find Marlon on the pier to the north, then beat him at the Gym.", sub: [
       S("Hugh t'attend à la sortie du Marine Tube.", "Hugh waits at the Marine Tube exit."),
       S("Marche vers le nord : Marlon saute sur la jetée, puis retourne à son arène.", "Walk north: Marlon jumps onto the pier, then goes back to his Gym."),
@@ -228,22 +228,22 @@ export const STORY = [
   // onglets Trainers et Key Items, phase Johto, rangés dans l'ordre de l'histoire). On arrive en bateau à Olivine City.
   // Le guide avance par les lieux (romloc.mjs gen5ZoneLocations), les badges de Johto n'étant pas lus.
   { johto: true, cap: null, boss: "Johto", type: "Johto", where: "Johto", steps: [
-    { at: ["Olivine City", "Olivine Lighthouse", "Route 39"], boss: "Jasmine", type: "Acier", where: "Olivine City", lv: 83,
-      txt: "Le bateau te dépose à Olivine City : bats Jasmine, la première arène de Johto.", en: "The boat drops you in Olivine City: beat Jasmine, the first Johto Gym.", sub: [
-        S("Arrivée en bateau depuis le port de Castelia City.", "Arrive by boat from the Castelia City port.", ["Olivine City"]),
-        S("Route 39 et phare d'Olivine : des dresseurs vers le niveau 79-80.", "Route 39 and Olivine Lighthouse: Trainers around level 79-80.", ["Route 39", "Olivine Lighthouse"]),
-        S("Bats Jasmine (Acier, niv. 83 max).", "Beat Jasmine (Steel, up to Lv 83).", ["Olivine City"]),
-      ] },
     { at: ["Route 40", "Route 41", "Whirl Islands", "Cianwood City"], boss: "Chuck", type: "Combat", where: "Cianwood City", lv: 82,
-      txt: "Traverse la mer (Routes 40 et 41) jusqu'à Cianwood City, puis bats Chuck. Eusine t'y attend aussi.", en: "Cross the sea (Routes 40 and 41) to Cianwood City, then beat Chuck. Eusine is waiting there too.", sub: [
-        S("Surfe sur les Routes 40 et 41 (les Whirl Islands sont à côté).", "Surf along Routes 40 and 41 (the Whirl Islands are nearby).", ["Route 40", "Route 41", "Whirl Islands"]),
+      txt: "Le bateau te dépose à Olivine City. Traverse la mer (Routes 40 et 41) jusqu'à Cianwood City et bats Chuck, le premier champion de Johto dans BB2.", en: "The boat drops you in Olivine City. Cross the sea (Routes 40 and 41) to Cianwood City and beat Chuck, BB2's first Johto Gym Leader.", sub: [
+        S("Arrivée en bateau à Olivine City, depuis le port de Castelia City.", "Arrive by boat in Olivine City, from the Castelia City port.", ["Olivine City"]),
+        S("Au sud d'Olivine, surfe sur les Routes 40 et 41 (les Whirl Islands sont à côté).", "South of Olivine, surf along Routes 40 and 41 (the Whirl Islands are nearby).", ["Route 40", "Route 41", "Whirl Islands"]),
         S("À Cianwood City, Eusine te défie.", "In Cianwood City, Eusine challenges you.", ["Cianwood City"]),
         S("Bats Chuck (Combat, niv. 82 max).", "Beat Chuck (Fighting, up to Lv 82).", ["Cianwood City"]),
       ] },
-    { at: ["Route 47", "Cliff Cave", "Cliff Edge Gate", "Route 38", "Ecruteak City", "Burned Tower", "Bell Tower", "Bellchime Trail", "Dance Theater"], boss: "Morty", type: "Spectre", where: "Ecruteak City", lv: 84,
-      txt: "Route 47 puis Route 38 jusqu'à Ecruteak City. La Team Rocket attaque la ville, puis bats Morty.", en: "Route 47 then Route 38 to Ecruteak City. Team Rocket attacks the city, then beat Morty.", sub: [
-        S("Depuis Cianwood, prends la Route 47 (Cliff Cave).", "From Cianwood, take Route 47 (Cliff Cave).", ["Route 47", "Cliff Cave", "Cliff Edge Gate"]),
-        S("Route 38 jusqu'à Ecruteak City.", "Route 38 to Ecruteak City.", ["Route 38"]),
+    { at: ["Olivine City", "Olivine Lighthouse", "Route 39", "Route 47", "Cliff Cave", "Cliff Edge Gate"], after: "Cianwood City", boss: "Jasmine", type: "Acier", where: "Olivine City", lv: 83,
+      txt: "Reviens à Olivine City et bats Jasmine.", en: "Go back to Olivine City and beat Jasmine.", sub: [
+        S("La Route 47 (Cliff Cave), à l'ouest de Cianwood, est facultative.", "Route 47 (Cliff Cave), west of Cianwood, is optional.", ["Route 47", "Cliff Cave", "Cliff Edge Gate"]),
+        S("Reviens à Olivine City en surfant. Le phare et la Route 39 ont des dresseurs vers le niveau 79-80.", "Surf back to Olivine City. The lighthouse and Route 39 have Trainers around level 79-80.", ["Olivine Lighthouse", "Route 39"]),
+        S("Bats Jasmine (Acier, niv. 83 max).", "Beat Jasmine (Steel, up to Lv 83).", ["Olivine City"]),
+      ] },
+    { at: ["Route 38", "Ecruteak City", "Burned Tower", "Bell Tower", "Bellchime Trail", "Dance Theater"], boss: "Morty", type: "Spectre", where: "Ecruteak City", lv: 84,
+      txt: "À l'est d'Olivine, Route 38 jusqu'à Ecruteak City. La Team Rocket attaque la ville, puis bats Morty.", en: "East of Olivine, Route 38 to Ecruteak City. Team Rocket attacks the city, then beat Morty.", sub: [
+        S("Depuis Olivine City, prends la Route 38 vers l'est.", "From Olivine City, take Route 38 east.", ["Route 38"]),
         S("La Team Rocket attaque Ecruteak : combats en duo avec Silver, puis avec Lyra.", "Team Rocket attacks Ecruteak: team up with Silver, then with Lyra.", ["Ecruteak City"]),
         S("Bats Morty (Spectre, niv. 84 max).", "Beat Morty (Ghost, up to Lv 84).", ["Ecruteak City"]),
         S("La Bell Tower (Hilbert et Hilda, niv. 103) est très dure : garde-la pour la fin.", "The Bell Tower (Hilbert and Hilda, Lv 103) is very hard: keep it for the end.", ["Bell Tower", "Bellchime Trail"]),
@@ -407,7 +407,7 @@ export function GuidePanel({ counter, badges, place, team, rom = null, zone = nu
       </div>`;
     })}</div>`}
 
-    ${jo ? html`<div class="gfoot">${tr('Johto de Boundless Black 2 : ordre, champions et niveaux (mode Normal) de la documentation officielle du hack. Johto n\'a pas de niveau max. Le guide avance avec les lieux où tu vas.', 'Boundless Black 2 Johto: order, leaders and levels (Normal mode) from the hack\'s official documentation. Johto has no level cap. The guide moves on with the places you visit.')}</div>`
+    ${jo ? html`<div class="gfoot">${tr('Johto de Boundless Black 2 : champions et niveaux (mode Normal) de la documentation officielle du hack, arènes dans l\'ordre de leurs niveaux (Chuck 82, Jasmine 83…). Johto n\'a pas de niveau max. Le guide avance avec les lieux où tu vas.', 'Boundless Black 2 Johto: order, leaders and levels (Normal mode) from the hack\'s official documentation. Johto has no level cap. The guide moves on with the places you visit.')}</div>`
       : badges >= 8 && html`<div class="gfoot">${tr('Après la Ligue, Boundless ouvre Johto. D\'après des joueurs : va chez Hilbert/Hilda (N t\'attend dehors), appelle Bianca, puis N t\'appelle : rejoins-le à la grande roue de Nimbasa City, et prends le bateau au port de Castelia City. Le guide passe à Johto dès que tu y arrives.', 'After the League, Boundless opens Johto. According to players: go to Hilbert/Hilda\'s house (N is waiting outside), call Bianca, then N calls you: meet him at the Nimbasa City Ferris wheel and take the boat at the Castelia City port. The guide switches to Johto as soon as you get there.')}</div>`}
     ${place && html`<div class="gfoot">${tr('Tu es à', 'You are at')} <b>${place}</b> · ${tr('le guide avance tout seul', 'the guide moves on by itself')}</div>`}
   </div>`;
