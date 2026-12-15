@@ -38,6 +38,7 @@ BOUTONS
   Guide        ou aller pour continuer l'histoire : choisis ta sauvegarde (.sav, a cote
                de ta ROM). Il lit tes badges, le lieu ou tu as sauvegarde et ton equipe,
                et se met a jour a chaque sauvegarde en jeu.
+               A Johto (Boundless), il passe tout seul au guide de Johto.
   -1 / +1      sous RENCONTRES et sous CHAINE : corriger a la main la chasse en cours
   Carte RENCONTRES (clic) : historique des 50 dernieres rencontres
 

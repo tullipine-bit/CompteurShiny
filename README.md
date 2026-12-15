@@ -47,7 +47,7 @@ Le site avec le tutoriel illustré : **https://tullipine-bit.github.io/CompteurS
 - Le compteur lit la mémoire de l'émulateur : il ne modifie **jamais** la ROM ni la sauvegarde.
 - Un Pokémon est **shiny** selon la règle exacte du jeu (valeur shiny < 8, vérifiée dans le code ARM9 de Black 2 et de Boundless). Le taux affiché (1 sur 171 avec le Charme Chroma, réglable) ne sert qu'aux estimations.
 - Les Pokémon des dresseurs et tes propres Pokémon (ils ont une date de capture) ne comptent jamais.
-- Le **Guide** suit l'histoire de Black 2, que Boundless garde. Il lit tes badges et ton lieu (en direct dans Souldew, dans la sauvegarde `.sav` pour BetaCompteur). Johto n'est pas encore couvert.
+- Le **Guide** suit l'histoire de Black 2, que Boundless garde. Il lit tes badges et ton lieu (en direct dans Souldew, dans la sauvegarde `.sav` pour BetaCompteur). À Johto, le guide passe aux 8 arènes de Johto (ordre de HeartGold/SoulSilver) et avance avec les lieux visités.
 
 ## Contenu du dépôt
 

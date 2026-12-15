@@ -1,6 +1,6 @@
-/* généré : histoire de Black 2 (shinyguide.mjs) et lieux de Boundless Black 2 (a/0/1/2 +0x1A, texte 109) */
+/* généré : histoire de Black 2 + Johto (shinyguide.mjs) et lieux de Boundless Black 2 (a/0/1/2 : +0x1A, bits bas de +0x1B ; texte 109) */
 #define NB_ZONES 1268
-static const unsigned char ZONE_LIEU[NB_ZONES] = {50,50,50,50,50,50,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,108,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,109,46,8,8,8,8,148,8,8,8,8,9,9,9,9,47,47,47,47,47,47,47,47,47,48,48,49,49,9,9,9,9,9,9,9,9,9,9,9,110,110,110,9,9,9,10,10,10,10,10,10,10,10,10,10,10,11,11,11,11,11,11,12,12,12,12,12,12,12,13,13,13,13,13,13,13,13,13,13,13,111,111,111,13,13,44,44,44,44,44,44,44,44,44,44,44,52,52,52,0,0,32,32,33,33,55,34,34,115,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,36,36,36,37,37,37,37,38,38,38,38,38,38,38,39,39,39,39,39,39,39,39,39,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,73,61,61,61,61,61,62,62,62,63,63,71,116,116,116,116,116,116,116,116,64,114,114,114,65,66,67,67,67,67,67,67,67,67,68,45,45,45,45,45,45,45,45,45,45,45,45,45,45,45,69,75,75,75,75,75,75,75,75,75,76,77,78,79,80,83,82,84,85,86,87,88,89,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,14,115,15,106,16,16,16,53,53,17,17,17,18,18,19,19,54,54,74,19,20,56,56,56,56,56,20,20,21,57,114,22,114,58,58,59,59,59,23,172,23,23,23,23,23,23,23,23,24,114,24,25,114,26,26,107,26,27,112,70,70,28,112,114,60,28,29,114,72,72,31,31,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,41,41,41,41,41,41,42,42,114,42,42,42,43,43,43,43,0,30,51,51,51,117,117,117,117,117,117,117,117,117,117,124,146,122,122,122,122,122,130,130,125,145,118,118,118,118,118,145,118,118,131,131,123,123,123,132,133,126,144,119,119,119,119,119,119,114,119,119,127,128,128,128,139,140,139,140,139,140,140,139,140,139,8,117,121,121,139,140,8,129,129,129,129,129,8,8,118,136,136,136,137,137,137,38,133,133,133,133,133,141,141,142,143,17,17,17,17,17,17,17,17,17,17,17,17,132,132,132,132,132,132,132,132,132,132,132,132,10,10,10,10,10,10,10,10,17,135,135,135,135,135,135,135,135,135,135,135,135,135,149,120,120,120,133,133,133,133,134,120,135,135,135,135,135,135,135,135,135,147,9,120,134,134,134,134,134,134,134,134,134,134,6,7,42,122,13,134,10,61,67,49,37,123,149,149,150,151,152,153,50,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,67,111,23,171,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,0,0,0,1,2,2,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,34,34,34,34,34,34,18,18,0,0,0,0,0,0,0,33,35,36,35,35,35,35,35,35,35,16,16,16,16,37,37,16,16,38,39,16,40,16,31,6,6,6,6,6,41,41,41,6,6,8,42,42,42,10,10,10,10,43,44,45,45,45,10,10,44,11,46,13,47,12,48,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,23,23,23,32,25,25,27,27,23,23,23,23,23,23,27,27,27,49,2,2,2,27,3,3,3,3,3,50,51,52,53,53,53,54,2,2,4,4,50,12,12,12,12,12,12,12,12,52,52,52,52,52,52,55,52,51,40,40,40,40,40,40,40,40,40,40,12,56,57,57,57,55,55,55,58,59,58,60,59,59,61,51,51,62,21,62,63,64,64,64,64,65,65,65,56,66,67,68,69,69,69,69,69,21,21,21,21,21,21,21,21,21,21,21,21,21,21};
+static const unsigned short ZONE_LIEU[NB_ZONES] = {50,50,50,50,50,50,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,108,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,109,46,8,8,8,8,148,8,8,8,8,9,9,9,9,47,47,47,47,47,47,47,47,47,48,48,49,49,9,9,9,9,9,9,9,9,9,9,9,110,110,110,9,9,9,10,10,10,10,10,10,10,10,10,10,10,11,11,11,11,11,11,12,12,12,12,12,12,12,13,13,13,13,13,13,13,13,13,13,13,111,111,111,13,13,44,44,44,44,44,44,44,44,44,44,44,52,52,52,0,0,32,32,33,33,55,34,34,115,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,36,36,36,37,37,37,37,38,38,38,38,38,38,38,39,39,39,39,39,39,39,39,39,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,73,61,61,61,61,61,62,62,62,63,63,71,116,116,116,116,116,116,116,116,64,114,114,114,65,66,67,67,67,67,67,67,67,67,68,45,45,45,45,45,45,45,45,45,45,45,45,45,45,45,69,75,75,75,75,75,75,75,75,75,76,77,78,79,80,83,82,84,85,86,87,88,89,90,92,93,94,95,96,97,98,99,100,101,102,103,104,105,14,115,15,106,16,16,16,53,53,17,17,17,18,18,19,19,54,54,74,19,20,56,56,56,56,56,20,20,21,57,114,22,114,58,58,59,59,59,23,172,23,23,23,23,23,23,23,23,24,114,24,25,114,26,26,107,26,27,112,70,70,28,112,114,60,28,29,114,72,72,31,31,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,41,41,41,41,41,41,42,42,114,42,42,42,43,43,43,43,0,30,51,51,51,117,117,117,117,117,117,117,117,117,117,124,146,122,122,122,122,122,130,130,125,145,118,118,118,118,118,145,118,118,131,131,123,123,123,132,133,126,144,119,119,119,119,119,119,114,119,119,127,128,128,128,139,140,139,140,139,140,140,139,140,139,8,117,121,121,139,140,8,129,129,129,129,129,8,8,118,136,136,136,137,137,137,38,133,133,133,133,133,141,141,142,143,17,17,17,17,17,17,17,17,17,17,17,17,132,132,132,132,132,132,132,132,132,132,132,132,10,10,10,10,10,10,10,10,17,135,135,135,135,135,135,135,135,135,135,135,135,135,149,120,120,120,133,133,133,133,134,120,135,135,135,135,135,135,135,135,135,147,9,120,134,134,134,134,134,134,134,134,134,134,6,7,42,122,13,134,10,61,67,49,37,123,149,149,150,151,152,153,50,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,67,111,23,171,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,50,256,256,256,257,258,258,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,290,290,290,290,290,290,274,274,256,256,256,256,256,256,256,289,291,292,291,291,291,291,291,291,291,272,272,272,272,293,293,272,272,294,295,272,296,272,287,262,262,262,262,262,297,297,297,262,262,264,298,298,298,266,266,266,266,299,300,301,301,301,266,266,300,267,302,269,303,268,304,268,268,268,268,268,268,268,268,268,268,268,268,268,268,268,268,268,279,279,279,288,281,281,283,283,279,279,279,279,279,279,283,283,283,305,258,258,258,283,259,259,259,259,259,306,307,308,309,309,309,310,258,258,260,260,306,268,268,268,268,268,268,268,268,308,308,308,308,308,308,311,308,307,296,296,296,296,296,296,296,296,296,296,268,312,313,313,313,311,311,311,314,315,314,316,315,315,317,307,307,318,277,318,319,320,320,320,320,321,321,321,312,322,323,324,325,325,325,325,325,277,277,277,277,277,277,277,277,277,277,277,277,277,277};
 #define NB_LIEUX 326
 static const wchar_t *LIEUX[NB_LIEUX] = {
   L"",
@@ -330,75 +330,87 @@ static const wchar_t *LIEUX[NB_LIEUX] = {
   L"Embedded Tower",
   L"Whirl Islands"
 };
-typedef struct { const wchar_t *at[4]; const wchar_t *txt; int opt; } Etape;
-typedef struct { int cap; const wchar_t *boss, *type, *ou; int n; Etape e[10]; } Segment;
-#define NB_SEG 9
+typedef struct { const wchar_t *at[10]; const wchar_t *txt; int opt; const wchar_t *boss, *type, *ou, *after; } Etape;
+typedef struct { int cap; const wchar_t *boss, *type, *ou; int n; int johto; Etape e[10]; } Segment;
+#define NB_SEG 10
+#define SEG_JOHTO 9
 static const Segment HISTOIRE[NB_SEG] = {
-  {15, L"Cheren", L"Normal", L"Aspertia City", 6, {
-    {{L"Aspertia City", NULL, NULL, NULL}, L"Au belv\x00e9" L"d\x00e8" L"re, choisis ton starter avec Bianca, puis bats Hugh.", 0},
-    {{L"Route 19", NULL, NULL, NULL}, L"Apprends \x00e0" L" capturer avec Bianca. Alder t'emm\x00e8" L"ne ensuite plus loin.", 0},
-    {{L"Floccesy Town", NULL, NULL, NULL}, L"Alder te dit que Hugh est parti sur la Route 20.", 0},
-    {{L"Floccesy Ranch", L"Route 20", NULL, NULL}, L"Bats Hugh et retrouve le Herdier cach\x00e9" L" par la Team Plasma.", 0},
-    {{L"Floccesy Town", NULL, NULL, NULL}, L"Bats les deux \x00e9" L"l\x00e8" L"ves chez Alder : l'ar\x00e8" L"ne rouvre.", 0},
-    {{L"Aspertia City", NULL, NULL, NULL}, L"Entre dans l'ar\x00e8" L"ne par l'\x00c9" L"cole des Dresseurs et bats Cheren.", 0},
+  {15, L"Cheren", L"Normal", L"Aspertia City", 6, 0, {
+    {{L"Aspertia City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Au belv\x00e9" L"d\x00e8" L"re, choisis ton starter avec Bianca, puis bats Hugh.", 0, NULL, NULL, NULL, NULL},
+    {{L"Route 19", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Apprends \x00e0" L" capturer avec Bianca. Alder t'emm\x00e8" L"ne ensuite plus loin.", 0, NULL, NULL, NULL, NULL},
+    {{L"Floccesy Town", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Alder te dit que Hugh est parti sur la Route 20.", 0, NULL, NULL, NULL, NULL},
+    {{L"Floccesy Ranch", L"Route 20", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats Hugh et retrouve le Herdier cach\x00e9" L" par la Team Plasma.", 0, NULL, NULL, NULL, NULL},
+    {{L"Floccesy Town", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats les deux \x00e9" L"l\x00e8" L"ves chez Alder : l'ar\x00e8" L"ne rouvre.", 0, NULL, NULL, NULL, NULL},
+    {{L"Aspertia City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Entre dans l'ar\x00e8" L"ne par l'\x00c9" L"cole des Dresseurs et bats Cheren.", 0, NULL, NULL, NULL, NULL},
   }},
-  {21, L"Roxie", L"Poison", L"Virbank City", 4, {
-    {{L"Floccesy Town", NULL, NULL, NULL}, L"Bianca am\x00e9" L"liore ton Pok\x00e9" L"dex.", 0},
-    {{L"Route 20", NULL, NULL, NULL}, L"Cheren te donne des Baies P\x00ea" L"cha. Continue vers Virbank City.", 0},
-    {{L"Virbank Complex", NULL, NULL, NULL}, L"Bats les ouvriers pour la CT \x00c9" L"clate-Roc.", 1},
-    {{L"Virbank City", NULL, NULL, NULL}, L"Dans l'ar\x00e8" L"ne, coupe la musique (Nicky, Billy Jo) puis bats Roxie.", 0},
+  {21, L"Roxie", L"Poison", L"Virbank City", 4, 0, {
+    {{L"Floccesy Town", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bianca am\x00e9" L"liore ton Pok\x00e9" L"dex.", 0, NULL, NULL, NULL, NULL},
+    {{L"Route 20", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Cheren te donne des Baies P\x00ea" L"cha. Continue vers Virbank City.", 0, NULL, NULL, NULL, NULL},
+    {{L"Virbank Complex", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats les ouvriers pour la CT \x00c9" L"clate-Roc.", 1, NULL, NULL, NULL, NULL},
+    {{L"Virbank City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Dans l'ar\x00e8" L"ne, coupe la musique (Nicky, Billy Jo) puis bats Roxie.", 0, NULL, NULL, NULL, NULL},
   }},
-  {28, L"Burgh", L"Insecte", L"Castelia City", 8, {
-    {{L"Virbank City", NULL, NULL, NULL}, L"Un d\x00e9" L"nicheur de talents t'invite aux Pok\x00e9" L"star Studios, au nord.", 0},
-    {{L"Pok\x00e9" L"star Studios", NULL, NULL, NULL}, L"Tourne le film avec Brycen, puis retourne au quai de Virbank.", 0},
-    {{L"Virbank City", NULL, NULL, NULL}, L"Au quai, bats la Team Plasma avec Roxie et Hugh (CS01 Coupe).", 0},
-    {{L"Route 20", NULL, NULL, NULL}, L"Bats le sbire Plasma dans la clairi\x00e8" L"re au sud, puis retourne au quai.", 0},
-    {{L"Virbank City", NULL, NULL, NULL}, L"Prends le bateau de Hugh pour Castelia City.", 0},
-    {{L"Castelia City", NULL, NULL, NULL}, L"L'ar\x00e8" L"ne est ferm\x00e9" L"e : suis Iris jusqu'\x00e0" L" Thumb Pier et descends aux \x00e9" L"gouts.", 0},
-    {{L"Castelia Sewers", NULL, NULL, NULL}, L"Suis Hugh et chasse la Team Plasma.", 0},
-    {{L"Castelia City", NULL, NULL, NULL}, L"Bats Burgh dans l'ar\x00e8" L"ne de Gym Street.", 0},
+  {28, L"Burgh", L"Insecte", L"Castelia City", 8, 0, {
+    {{L"Virbank City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Un d\x00e9" L"nicheur de talents t'invite aux Pok\x00e9" L"star Studios, au nord.", 0, NULL, NULL, NULL, NULL},
+    {{L"Pok\x00e9" L"star Studios", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Tourne le film avec Brycen, puis retourne au quai de Virbank.", 0, NULL, NULL, NULL, NULL},
+    {{L"Virbank City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Au quai, bats la Team Plasma avec Roxie et Hugh (CS01 Coupe).", 0, NULL, NULL, NULL, NULL},
+    {{L"Route 20", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats le sbire Plasma dans la clairi\x00e8" L"re au sud, puis retourne au quai.", 0, NULL, NULL, NULL, NULL},
+    {{L"Virbank City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Prends le bateau de Hugh pour Castelia City.", 0, NULL, NULL, NULL, NULL},
+    {{L"Castelia City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"L'ar\x00e8" L"ne est ferm\x00e9" L"e : suis Iris jusqu'\x00e0" L" Thumb Pier et descends aux \x00e9" L"gouts.", 0, NULL, NULL, NULL, NULL},
+    {{L"Castelia Sewers", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Suis Hugh et chasse la Team Plasma.", 0, NULL, NULL, NULL, NULL},
+    {{L"Castelia City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats Burgh dans l'ar\x00e8" L"ne de Gym Street.", 0, NULL, NULL, NULL, NULL},
   }},
-  {34, L"Elesa", L"\x00c9" L"lectrik", L"Nimbasa City", 4, {
-    {{L"Route 4", NULL, NULL, NULL}, L"Bianca te donne le Cherch'Objet. Bats Colress pour passer.", 0},
-    {{L"Desert Resort", L"Relic Castle", NULL, NULL}, L"D\x00e9" L"sert et Ch\x00e2" L"teau Enfoui.", 1},
-    {{L"Join Avenue", NULL, NULL, NULL}, L"Traverse vers Nimbasa City.", 0},
-    {{L"Nimbasa City", NULL, NULL, NULL}, L"Duo contre Ingo et Emmet, aide Hugh contre la Team Plasma, puis bats Elesa.", 0},
+  {34, L"Elesa", L"\x00c9" L"lectrik", L"Nimbasa City", 4, 0, {
+    {{L"Route 4", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bianca te donne le Cherch'Objet. Bats Colress pour passer.", 0, NULL, NULL, NULL, NULL},
+    {{L"Desert Resort", L"Relic Castle", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"D\x00e9" L"sert et Ch\x00e2" L"teau Enfoui.", 1, NULL, NULL, NULL, NULL},
+    {{L"Join Avenue", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Traverse vers Nimbasa City.", 0, NULL, NULL, NULL, NULL},
+    {{L"Nimbasa City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Duo contre Ingo et Emmet, aide Hugh contre la Team Plasma, puis bats Elesa.", 0, NULL, NULL, NULL, NULL},
   }},
-  {38, L"Clay", L"Sol", L"Driftveil City", 3, {
-    {{L"Route 5", NULL, NULL, NULL}, L"Bianca te donne la CS02 Vol. Bats le motard Charles pour passer.", 0},
-    {{L"Driftveil Drawbridge", NULL, NULL, NULL}, L"Traverse le pont.", 0},
-    {{L"Driftveil City", NULL, NULL, NULL}, L"Suis l'ancien Plasma (Rood, Zorua), puis bats Clay.", 0},
+  {38, L"Clay", L"Sol", L"Driftveil City", 3, 0, {
+    {{L"Route 5", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bianca te donne la CS02 Vol. Bats le motard Charles pour passer.", 0, NULL, NULL, NULL, NULL},
+    {{L"Driftveil Drawbridge", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Traverse le pont.", 0, NULL, NULL, NULL, NULL},
+    {{L"Driftveil City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Suis l'ancien Plasma (Rood, Zorua), puis bats Clay.", 0, NULL, NULL, NULL, NULL},
   }},
-  {45, L"Skyla", L"Vol", L"Mistralton City", 6, {
-    {{L"Driftveil City", L"Pok\x00e9" L"mon World Tournament", L"PWT", NULL}, L"Gagne le Pok\x00e9" L"mon World Tournament (sud de la ville), puis va au quai sud.", 0},
-    {{L"Plasma Frigate", NULL, NULL, NULL}, L"Monte \x00e0" L" bord avec Hugh et Cheren et bats les sbires.", 0},
-    {{L"Route 6", NULL, NULL, NULL}, L"Cheren te donne la CS03 Surf.", 0},
-    {{L"Mistralton Cave", L"Relic Passage", NULL, NULL}, L"Grotte Ch\x00ea" L"nesquelette et Passage Antique.", 1},
-    {{L"Chargestone Cave", NULL, NULL, NULL}, L"Traverse la grotte.", 0},
-    {{L"Mistralton City", L"Route 7", L"Celestial Tower", NULL}, L"Passe par la Route 7 et la Tour C\x00e9" L"leste, puis bats Skyla.", 0},
+  {45, L"Skyla", L"Vol", L"Mistralton City", 6, 0, {
+    {{L"Driftveil City", L"Pok\x00e9" L"mon World Tournament", L"PWT", NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Gagne le Pok\x00e9" L"mon World Tournament (sud de la ville), puis va au quai sud.", 0, NULL, NULL, NULL, NULL},
+    {{L"Plasma Frigate", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Monte \x00e0" L" bord avec Hugh et Cheren et bats les sbires.", 0, NULL, NULL, NULL, NULL},
+    {{L"Route 6", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Cheren te donne la CS03 Surf.", 0, NULL, NULL, NULL, NULL},
+    {{L"Mistralton Cave", L"Relic Passage", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Grotte Ch\x00ea" L"nesquelette et Passage Antique.", 1, NULL, NULL, NULL, NULL},
+    {{L"Chargestone Cave", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Traverse la grotte.", 0, NULL, NULL, NULL, NULL},
+    {{L"Mistralton City", L"Route 7", L"Celestial Tower", NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Passe par la Route 7 et la Tour C\x00e9" L"leste, puis bats Skyla.", 0, NULL, NULL, NULL, NULL},
   }},
-  {53, L"Drayden", L"Dragon", L"Opelucid City", 8, {
-    {{L"Lentimas Town", NULL, NULL, NULL}, L"Juniper t'envoie voir Drayden. Va vers l'est.", 0},
-    {{L"Reversal Mountain", L"Strange House", NULL, NULL}, L"Traverse la montagne avec Bianca.", 0},
-    {{L"Undella Town", L"Undella Bay", NULL, NULL}, L"Continue vers la Route 13.", 0},
-    {{L"Lacunosa Town", L"Route 13", NULL, NULL}, L"\x00c9" L"coute la l\x00e9" L"gende, puis bats Zinzolin avec Hugh.", 0},
-    {{L"Route 12", L"Village Bridge", L"Route 11", NULL}, L"Routes 12 et 11 jusqu'\x00e0" L" Opelucid City.", 0},
-    {{L"Opelucid City", NULL, NULL, NULL}, L"Iris t'envoie t'entra\x00ee" L"ner sur la Route 9.", 0},
-    {{L"Route 9", L"Shopping Mall Nine", NULL, NULL}, L"Entra\x00ee" L"ne-toi, puis reviens \x00e0" L" Opelucid City.", 0},
-    {{L"Opelucid City", NULL, NULL, NULL}, L"Bats Drayden.", 0},
+  {53, L"Drayden", L"Dragon", L"Opelucid City", 8, 0, {
+    {{L"Lentimas Town", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Juniper t'envoie voir Drayden. Va vers l'est.", 0, NULL, NULL, NULL, NULL},
+    {{L"Reversal Mountain", L"Strange House", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Traverse la montagne avec Bianca.", 0, NULL, NULL, NULL, NULL},
+    {{L"Undella Town", L"Undella Bay", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Continue vers la Route 13.", 0, NULL, NULL, NULL, NULL},
+    {{L"Lacunosa Town", L"Route 13", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"\x00c9" L"coute la l\x00e9" L"gende, puis bats Zinzolin avec Hugh.", 0, NULL, NULL, NULL, NULL},
+    {{L"Route 12", L"Village Bridge", L"Route 11", NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Routes 12 et 11 jusqu'\x00e0" L" Opelucid City.", 0, NULL, NULL, NULL, NULL},
+    {{L"Opelucid City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Iris t'envoie t'entra\x00ee" L"ner sur la Route 9.", 0, NULL, NULL, NULL, NULL},
+    {{L"Route 9", L"Shopping Mall Nine", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Entra\x00ee" L"ne-toi, puis reviens \x00e0" L" Opelucid City.", 0, NULL, NULL, NULL, NULL},
+    {{L"Opelucid City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats Drayden.", 0, NULL, NULL, NULL, NULL},
   }},
-  {58, L"Marlon", L"Eau", L"Humilau City", 3, {
-    {{L"Opelucid City", NULL, NULL, NULL}, L"La Team Plasma attaque la ville.", 0},
-    {{L"Marine Tube", L"Route 9", NULL, NULL}, L"Prends le tunnel sous-marin jusqu'\x00e0" L" Humilau City.", 0},
-    {{L"Humilau City", NULL, NULL, NULL}, L"Retrouve Hugh, puis bats Marlon.", 0},
+  {58, L"Marlon", L"Eau", L"Humilau City", 3, 0, {
+    {{L"Opelucid City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"La Team Plasma attaque la ville.", 0, NULL, NULL, NULL, NULL},
+    {{L"Marine Tube", L"Route 9", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Prends le tunnel sous-marin jusqu'\x00e0" L" Humilau City.", 0, NULL, NULL, NULL, NULL},
+    {{L"Humilau City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Retrouve Hugh, puis bats Marlon.", 0, NULL, NULL, NULL, NULL},
   }},
-  {74, L"Iris", L"Champion", L"Pok\x00e9" L"mon League", 7, {
-    {{L"Route 22", L"Humilau City", NULL, NULL}, L"Va voir Terrakion, puis reviens \x00e0" L" Humilau.", 0},
-    {{L"Seaside Cave", L"Route 21", NULL, NULL}, L"Utilise Force et la machine de Colress pour passer.", 0},
-    {{L"Plasma Frigate", NULL, NULL, NULL}, L"Avec Hugh, bats Zinzolin au poste de commande.", 0},
-    {{L"Giant Chasm", NULL, NULL, NULL}, L"Affronte la Team Plasma jusqu'au bout.", 0},
-    {{L"Route 23", NULL, NULL, NULL}, L"Bats Benjamin et r\x00e9" L"sous le puzzle de rochers.", 0},
-    {{L"Victory Road", NULL, NULL, NULL}, L"Monte jusqu'\x00e0" L" la Ligue (8 badges n\x00e9" L"cessaires).", 0},
-    {{L"Pok\x00e9" L"mon League", NULL, NULL, NULL}, L"Bats le Conseil 4, puis Iris.", 0},
+  {74, L"Iris", L"Champion", L"Pok\x00e9" L"mon League", 7, 0, {
+    {{L"Route 22", L"Humilau City", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Va voir Terrakion, puis reviens \x00e0" L" Humilau.", 0, NULL, NULL, NULL, NULL},
+    {{L"Seaside Cave", L"Route 21", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Utilise Force et la machine de Colress pour passer.", 0, NULL, NULL, NULL, NULL},
+    {{L"Plasma Frigate", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Avec Hugh, bats Zinzolin au poste de commande.", 0, NULL, NULL, NULL, NULL},
+    {{L"Giant Chasm", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Affronte la Team Plasma jusqu'au bout.", 0, NULL, NULL, NULL, NULL},
+    {{L"Route 23", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats Benjamin et r\x00e9" L"sous le puzzle de rochers.", 0, NULL, NULL, NULL, NULL},
+    {{L"Victory Road", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Monte jusqu'\x00e0" L" la Ligue (8 badges n\x00e9" L"cessaires).", 0, NULL, NULL, NULL, NULL},
+    {{L"Pok\x00e9" L"mon League", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Bats le Conseil 4, puis Iris.", 0, NULL, NULL, NULL, NULL},
+  }},
+  {0, L"Johto", L"Johto", L"Johto", 9, 1, {
+    {{L"New Bark Town", L"Route 29", L"Cherrygrove City", L"Route 30", L"Route 31", L"Dark Cave", L"Violet City", L"Sprout Tower", L"Ruins of Alph", NULL}, L"Va jusqu'\x00e0" L" Violet City et bats Falkner (Vol).", 0, L"Falkner", L"Vol", L"Violet City", NULL},
+    {{L"Route 32", L"Union Cave", L"Route 33", L"Azalea Town", L"Slowpoke Well", NULL, NULL, NULL, NULL, NULL}, L"Route 32 et Union Cave jusqu'\x00e0" L" Azalea Town : chasse la Team Rocket du Slowpoke Well, puis bats Bugsy.", 0, L"Bugsy", L"Insecte", L"Azalea Town", NULL},
+    {{L"Ilex Forest", L"Ilex Forest Gate", L"Route 34", L"Goldenrod City", NULL, NULL, NULL, NULL, NULL, NULL}, L"Traverse Ilex Forest et la Route 34 jusqu'\x00e0" L" Goldenrod City, puis bats Whitney.", 0, L"Whitney", L"Normal", L"Goldenrod City", NULL},
+    {{L"Route 35", L"National Park", L"Route 36", L"Route 37", L"Ecruteak City", L"Burned Tower", L"Bell Tower", NULL, NULL, NULL}, L"Routes 35 \x00e0" L" 37 jusqu'\x00e0" L" Ecruteak City (Burned Tower), puis bats Morty.", 0, L"Morty", L"Spectre", L"Ecruteak City", NULL},
+    {{L"Route 38", L"Route 39", L"Olivine Lighthouse", L"Route 40", L"Route 41", L"Whirl Islands", L"Cianwood City", NULL, NULL, NULL}, L"Va \x00e0" L" Olivine City (Jasmine est au phare), traverse la mer jusqu'\x00e0" L" Cianwood City et bats Chuck.", 0, L"Chuck", L"Combat", L"Cianwood City", NULL},
+    {{L"Olivine City", L"Olivine Lighthouse", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}, L"Rapporte le rem\x00e8" L"de de Cianwood au phare, puis bats Jasmine \x00e0" L" Olivine City.", 0, L"Jasmine", L"Acier", L"Olivine City", L"Cianwood City"},
+    {{L"Route 42", L"Mt. Mortar", L"Mahogany Town", L"Lake of Rage", L"Route 43", NULL, NULL, NULL, NULL, NULL}, L"Route 42 jusqu'\x00e0" L" Mahogany Town et au Lake of Rage, puis bats Pryce.", 0, L"Pryce", L"Glace", L"Mahogany Town", NULL},
+    {{L"Route 44", L"Ice Path", L"Blackthorn City", L"Dragon's Den", NULL, NULL, NULL, NULL, NULL, NULL}, L"Route 44 et Ice Path jusqu'\x00e0" L" Blackthorn City, puis bats Clair.", 0, L"Clair", L"Dragon", L"Blackthorn City", NULL},
+    {{L"Route 45", L"Route 46", L"Route 27", L"Route 26", L"Tohjo Falls", L"Indigo Plateau", L"Route 28", NULL, NULL, NULL}, L"Routes 26 et 27 puis Victory Road jusqu'\x00e0" L" l'Indigo Plateau : bats la Ligue de Johto.", 0, L"Ligue de Johto", L"Champion", L"Indigo Plateau", NULL},
   }},
 };

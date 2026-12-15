@@ -456,7 +456,7 @@ export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, te
     </div>
     ${!mini && open === 'pick' && html`<${PickList} counter=${counter} gen=${gen} zone=${zone} name=${name} onDone=${() => setOpen('')} />`}
     ${!mini && open === 'dex' && html`<${DexPanel} counter=${counter} gen=${gen} name=${name} onDone=${() => setOpen('')} />`}
-    ${!mini && open === 'guide' && html`<${GuidePanel} counter=${counter} badges=${badges} place=${here?.name || ''} team=${team} rom=${rom} />`}
+    ${!mini && open === 'guide' && html`<${GuidePanel} counter=${counter} badges=${badges} place=${here?.name || ''} team=${team} rom=${rom} zone=${here?.map ?? null} />`}
     ${!mini && open === 'hist' && html`<div class="panel">
       <h3>Historique</h3>
       <div class="sub">Les dernières rencontres comptées (les combats de dresseurs ne comptent pas)</div>

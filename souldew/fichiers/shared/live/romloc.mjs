@@ -706,7 +706,10 @@ function gen5Family(code) {
 export function gen5ZoneLocations(zones) {
   if (!zones || zones.length < 48 * 50 || zones.length % 48) return null;
   const map = [];
-  for (let o = 0; o < zones.length; o += 48) map.push(zones[o + 0x1b] & 3 ? 0 : zones[o + 0x1a]);
+  // (ajout compteur shiny) Boundless Black 2 : les deux bits bas de +0x1B continuent l'index – vérifié dans la ROM
+  // (v1.1.0) : ses 244 zones de Johto y nomment toutes un lieu de Johto (Violet City, Ilex Forest, Route 29…), et
+  // Black 2 ne les met jamais. Le reste du code les lit comme avant ; un index hors des noms donne 0 (gen5 ci-dessous).
+  for (let o = 0; o < zones.length; o += 48) map.push(zones[o + 0x1a] | ((zones[o + 0x1b] & 3) << 8));
   return map;
 }
 

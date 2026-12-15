@@ -138,6 +138,7 @@ static int S(int v) { return MulDiv(v, g_dpi, 96); }
 /* ------------------------------------------------------------------ sauvegarde (texte simple) */
 static wchar_t g_save_path[MAX_PATH];
 static int g_gseg = -1, g_gstep = 0;   /* le guide : la sauvegarde lue, où il en est */
+static unsigned char g_gvu[64];       /* lieux déjà vus dans l'étape en cours (bits, index des noms) */
 static void sauver(void) {
     FILE *f = _wfopen(g_fichier, L"w");
     if (!f) return;
@@ -155,6 +156,9 @@ static void sauver(void) {
         fwprintf(f, L"shiny=%ls|%d|%d|%d|%d\n", g_sh[i].date, g_sh[i].sp, g_sh[i].n, g_sh[i].lvl, g_sh[i].chasse);
     if (g_save_path[0]) fwprintf(f, L"savepath=%ls\n", g_save_path);
     fwprintf(f, L"guide=%d,%d\n", g_gseg, g_gstep);
+    fwprintf(f, L"gvu=");
+    for (int i = 0; i < 64; i++) fwprintf(f, L"%02x", g_gvu[i]);
+    fwprintf(f, L"\n");
     for (int i = 0; i < g_nhist; i++)
         fwprintf(f, L"hist=%lld|%d|%d|%d|%d\n", g_hist[i].at, g_hist[i].sp, g_hist[i].lvl, g_hist[i].sh, g_hist[i].main);
     fclose(f);
@@ -211,6 +215,9 @@ static void charger(void) {
             g_save_path[wcscspn(g_save_path, L"\r\n")] = 0;
         }
         else if (swscanf(l, L"guide=%d,%d", &a, &b) == 2) { g_gseg = a; g_gstep = b; }
+        else if (wcsncmp(l, L"gvu=", 4) == 0) {
+            for (int i = 0; i < 64 && l[4 + 2 * i] && l[5 + 2 * i]; i++) { unsigned v; if (swscanf(l + 4 + 2 * i, L"%2x", &v) == 1) g_gvu[i] = (unsigned char)v; }
+        }
         else if (wcsncmp(l, L"hist=", 5) == 0) {
             long long at; int s1, s2, s3, s4;
             if (swscanf(l, L"hist=%lld|%d|%d|%d|%d", &at, &s1, &s2, &s3, &s4) == 5 && s1 >= 1 && s1 <= MAX_SPECIES) {
@@ -1637,10 +1644,15 @@ static int lire_save(void) {
     return 1;
 }
 
+static int sv_lieu_idx(void) { return g_sv_zone < 0 || g_sv_zone >= NB_ZONES ? 0 : ZONE_LIEU[g_sv_zone]; }
 static const wchar_t *sv_lieu(void) {
-    if (g_sv_zone < 0 || g_sv_zone >= NB_ZONES) return L"";
-    int l = ZONE_LIEU[g_sv_zone];
-    return l < NB_LIEUX ? LIEUX[l] : L"";
+    int l = sv_lieu_idx();
+    return l > 0 && l < NB_LIEUX ? LIEUX[l] : L"";
+}
+static int lieu_vu(const wchar_t *nomlieu) {   /* ce lieu a-t-il été vu dans cette partie du guide ? */
+    for (int i = 1; i < NB_LIEUX && i < 512; i++)
+        if ((g_gvu[i >> 3] >> (i & 7)) & 1 && LIEUX[i][0] && !_wcsicmp(LIEUX[i], nomlieu)) return 1;
+    return 0;
 }
 static int g_lieu_egal(const wchar_t *lieu, const wchar_t *at) {
     size_t n = wcslen(at);
@@ -1649,14 +1661,19 @@ static int g_lieu_egal(const wchar_t *lieu, const wchar_t *at) {
 /* comme web/lib/shinyguide.mjs advance : nouveau badge → 1re étape ; un lieu plus loin y avance (jamais en arrière) */
 static void guide_avancer(void) {
     if (!g_sv_ok || g_sv_badges < 0) return;
-    int seg = g_sv_badges < NB_SEG ? g_sv_badges : NB_SEG - 1;
-    if (seg != g_gseg) { g_gseg = seg; g_gstep = 0; }
+    /* Johto : un lieu dont l'index de nom passe 255 ; ensuite tant que le guide y était (8 badges d'Unys) */
+    int johto = sv_lieu_idx() >= 256 || (g_gseg == SEG_JOHTO && g_sv_badges >= 8);
+    int seg = johto ? SEG_JOHTO : (g_sv_badges < SEG_JOHTO - 1 ? g_sv_badges : SEG_JOHTO - 1);
+    if (seg != g_gseg) { g_gseg = seg; g_gstep = 0; memset(g_gvu, 0, sizeof(g_gvu)); }
     const Segment *S_ = &HISTOIRE[seg];
     const wchar_t *lieu = sv_lieu();
+    int li = sv_lieu_idx();
+    if (li > 0 && li < 512) g_gvu[li >> 3] |= (unsigned char)(1 << (li & 7));
     if (lieu[0])
         for (int i = g_gstep; i < S_->n; i++) {
             int ok = 0;
-            for (int k = 0; k < 4 && S_->e[i].at[k]; k++) if (g_lieu_egal(lieu, S_->e[i].at[k])) ok = 1;
+            for (int k = 0; k < 10 && S_->e[i].at[k]; k++) if (g_lieu_egal(lieu, S_->e[i].at[k])) ok = 1;
+            if (ok && S_->e[i].after && !lieu_vu(S_->e[i].after)) ok = 0;
             if (ok) { g_gstep = i; break; }
         }
     if (g_gstep >= S_->n) g_gstep = 0;
@@ -1708,11 +1725,12 @@ static void guide_peindre(HWND h) {
     int p = S(16), w = W - 2 * p, y = S(14);
     wchar_t buf[300];
 
-    texte(dc, f_nom, C_TEXT, p, y, w, S(30), L"Guide", DT_SINGLELINE);
+    texte(dc, f_nom, C_TEXT, p, y, w, S(30), g_sv_ok && g_gseg == SEG_JOHTO ? L"Guide · Johto" : L"Guide", DT_SINGLELINE);
     if (g_sv_ok) {
         for (int i = 0; i < 8; i++) {   /* 8 pastilles de badges */
             int d = S(12), x = W - p - (8 - i) * (d + S(5));
-            if (i < g_sv_badges) gp_rrect(g, x, y + S(9), d, d, d / 2, ARGB(255, C_GOLD), 0, 0);
+            int nbd = g_gseg == SEG_JOHTO ? (g_gstep < 8 ? g_gstep : 8) : g_sv_badges;
+            if (i < nbd) gp_rrect(g, x, y + S(9), d, d, d / 2, ARGB(255, C_GOLD), 0, 0);
             else gp_rrect(g, x, y + S(9), d, d, d / 2, 0, ARGB(255, RGB(74, 83, 144)), 1.5f);
         }
     }
@@ -1726,25 +1744,30 @@ static void guide_peindre(HWND h) {
         y += S(96);
     } else {
         const Segment *S_ = &HISTOIRE[g_gseg < 0 ? 0 : g_gseg];
-        int champ = !wcscmp(S_->type, L"Champion");
-        int cap = S_->cap, over = g_sv_top > cap;
+        const Etape *ce = &S_->e[g_gstep];
+        int jo = S_->johto;
+        int champ = !wcscmp(jo ? ce->type : S_->type, L"Champion");
+        int cap = S_->cap, over = !jo && g_sv_top > cap;
         /* objectif */
         int oh = S(70);
         gp_rrect(g, p, y, w, oh, S(12), ARGB(255, RGB(28, 34, 80)), ARGB(255, RGB(48, 57, 122)), 1.0f);
         int cw = S(74);
         gp_rrect(g, p + w - cw - S(10), y + S(10), cw, oh - S(20), S(10), ARGB(255, RGB(16, 20, 58)),
                  ARGB(160, over ? C_RED : C_GREEN), 1.2f);
-        if (champ) wcscpy(buf, L"OBJECTIF FINAL"); else swprintf(buf, 300, L"BADGE %d", g_sv_badges + 1);
+        if (jo) { if (champ) wcscpy(buf, L"OBJECTIF FINAL DE JOHTO"); else swprintf(buf, 300, L"BADGE DE JOHTO %d", g_gstep + 1); }
+        else if (champ) wcscpy(buf, L"OBJECTIF FINAL"); else swprintf(buf, 300, L"BADGE %d", g_sv_badges + 1);
         texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), w - cw - S(30), S(14), buf, DT_SINGLELINE);
-        if (champ) wcscpy(buf, L"Ligue Pokémon · Iris"); else swprintf(buf, 300, L"%ls · %ls", S_->boss, S_->type);
+        if (jo) { if (champ) wcscpy(buf, L"Ligue de Johto"); else swprintf(buf, 300, L"%ls · %ls", ce->boss, ce->type); }
+        else if (champ) wcscpy(buf, L"Ligue Pokémon · Iris"); else swprintf(buf, 300, L"%ls · %ls", S_->boss, S_->type);
         texte(dc, f_titre, C_GOLD, p + S(12), y + S(25), w - cw - S(30), S(22), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-        texte(dc, f_info, RGB(200, 205, 232), p + S(12), y + S(47), w - cw - S(30), S(16), champ ? L"Victory Road" : S_->ou,
+        texte(dc, f_info, RGB(200, 205, 232), p + S(12), y + S(47), w - cw - S(30), S(16), jo ? ce->ou : champ ? L"Victory Road" : S_->ou,
               DT_SINGLELINE | DT_END_ELLIPSIS);
         int cx = p + w - cw - S(10);
-        texte(dc, f_carte_lbl, C_MUTED, cx, y + S(14), cw, S(12), L"NIV. MAX", DT_SINGLELINE | DT_CENTER);
-        swprintf(buf, 300, L"%d", cap);
+        texte(dc, f_carte_lbl, C_MUTED, cx, y + S(14), cw, S(12), jo ? L"TON ÉQUIPE" : L"NIV. MAX", DT_SINGLELINE | DT_CENTER);
+        swprintf(buf, 300, L"%d", jo ? g_sv_top : cap);
         texte(dc, f_titre, over ? C_RED : C_GREEN, cx, y + S(26), cw, S(20), buf, DT_SINGLELINE | DT_CENTER);
-        if (g_sv_top) {
+        if (jo) texte(dc, f_etat, C_MUTED, cx, y + S(44), cw, S(14), L"niv. max", DT_SINGLELINE | DT_CENTER);
+        else if (g_sv_top) {
             swprintf(buf, 300, L"%lstoi : %d", over ? L"⚠ " : L"", g_sv_top);
             texte(dc, f_etat, over ? C_RED : C_MUTED, cx, y + S(44), cw, S(14), buf, DT_SINGLELINE | DT_CENTER);
         }
@@ -1760,7 +1783,7 @@ static void guide_peindre(HWND h) {
         texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), tw, S(14), L"À FAIRE MAINTENANT", DT_SINGLELINE);
         swprintf(buf, 300, L"%d / %d", g_gstep + 1, S_->n);
         texte(dc, f_carte_lbl, C_CYAN, p + S(12), y + S(10), tw, S(14), buf, DT_SINGLELINE | DT_RIGHT);
-        swprintf(buf, 300, L"● %ls", e->at[0]);
+        swprintf(buf, 300, L"\u25cf %ls", jo ? e->ou : e->at[0]);
         SIZE sz; SelectObject(dc, f_etat); GetTextExtentPoint32W(dc, buf, (int)wcslen(buf), &sz);
         gp_rrect(g, p + S(12), y + S(28), sz.cx + S(18), S(20), S(10), ARGB(40, C_CYAN), 0, 0);
         texte(dc, f_etat, C_CYAN, p + S(21), y + S(30), sz.cx + S(4), S(16), buf, DT_SINGLELINE);
@@ -1771,7 +1794,7 @@ static void guide_peindre(HWND h) {
         y += nh + S(14);
 
         /* toutes les étapes, en frise */
-        texte(dc, f_carte_lbl, C_MUTED, p, y, w, S(14), L"ÉTAPES JUSQU'AU BADGE", DT_SINGLELINE);
+        texte(dc, f_carte_lbl, C_MUTED, p, y, w, S(14), jo ? L"ÉTAPES DE JOHTO" : L"ÉTAPES JUSQU'AU BADGE", DT_SINGLELINE);
         y += S(20);
         for (int i = 0; i < S_->n; i++) {
             int fait = i < g_gstep, cur = i == g_gstep;
@@ -1786,14 +1809,19 @@ static void guide_peindre(HWND h) {
             if (fait) wcscpy(buf, L"✓"); else swprintf(buf, 300, L"%d", i + 1);
             texte(dc, f_carte_lbl, fait || cur ? RGB(10, 20, 30) : C_MUTED, p, y + S(3), d, S(14), buf, DT_SINGLELINE | DT_CENTER);
             COLORREF ct = fait ? RGB(110, 116, 160) : cur ? C_CYAN : RGB(200, 205, 232);
-            swprintf(buf, 300, L"%ls%ls", S_->e[i].at[0], S_->e[i].opt ? L"  (facultatif)" : L"");
+            if (jo) swprintf(buf, 300, L"%ls · %ls", S_->e[i].ou, S_->e[i].boss);
+            else swprintf(buf, 300, L"%ls%ls", S_->e[i].at[0], S_->e[i].opt ? L"  (facultatif)" : L"");
             texte(dc, f_etat, ct, p + S(30), y + S(1), w - S(34), S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
             texte(dc, f_info, fait ? RGB(110, 116, 160) : cur ? C_TEXT : RGB(200, 205, 232), p + S(30), y + S(17), w - S(34), lh,
                   S_->e[i].txt, DT_WORDBREAK);
             y += lh + S(6);
         }
-        if (g_sv_badges >= 8) {
-            texte(dc, f_etat, C_MUTED, p, y, w, S(30), L"Après la Ligue, Boundless ouvre Johto : le guide ne couvre pas encore Johto.", DT_WORDBREAK);
+        if (jo) {
+            texte(dc, f_etat, C_MUTED, p, y, w, S(46), L"Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. "
+                  L"Le guide avance avec les lieux où tu sauvegardes. Après les 8 badges, d'après des joueurs : ticket de bateau à Violet City, puis bateau d'Olivine City vers Kanto.", DT_WORDBREAK);
+            y += S(46);
+        } else if (g_sv_badges >= 8) {
+            texte(dc, f_etat, C_MUTED, p, y, w, S(30), L"Après la Ligue, Boundless ouvre Johto : le guide y passe dès que tu sauvegardes là-bas.", DT_WORDBREAK);
             y += S(30);
         }
     }

@@ -77,7 +77,33 @@ export const STORY = [
     { at: ['Victory Road'], txt: 'Monte jusqu\'à la Ligue (8 badges nécessaires).' },
     { at: ['Pokémon League'], txt: 'Bats le Conseil 4, puis Iris.' },
   ] },
+  // Johto (Boundless Black 2, après la Ligue) : l'ordre des arènes de HeartGold/SoulSilver – les champions de la
+  // documentation du hack, dans cet ordre (Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair) ; les lieux
+  // tels que la ROM les nomme (zones de Johto, romloc.mjs gen5ZoneLocations). Le hack ne dit pas son ordre exact :
+  // le guide avance par les lieux, pas par les badges (ceux de Johto ne sont pas lus).
+  { johto: true, cap: null, boss: 'Johto', type: 'Johto', where: 'Johto', steps: [
+    { at: ['New Bark Town', 'Route 29', 'Cherrygrove City', 'Route 30', 'Route 31', 'Dark Cave', 'Violet City', 'Sprout Tower', 'Ruins of Alph'],
+      boss: 'Falkner', type: 'Vol', where: 'Violet City', txt: 'Va jusqu\'à Violet City et bats Falkner (Vol).' },
+    { at: ['Route 32', 'Union Cave', 'Route 33', 'Azalea Town', 'Slowpoke Well'],
+      boss: 'Bugsy', type: 'Insecte', where: 'Azalea Town', txt: 'Route 32 et Union Cave jusqu\'à Azalea Town : chasse la Team Rocket du Slowpoke Well, puis bats Bugsy.' },
+    { at: ['Ilex Forest', 'Ilex Forest Gate', 'Route 34', 'Goldenrod City'],
+      boss: 'Whitney', type: 'Normal', where: 'Goldenrod City', txt: 'Traverse Ilex Forest et la Route 34 jusqu\'à Goldenrod City, puis bats Whitney.' },
+    { at: ['Route 35', 'National Park', 'Route 36', 'Route 37', 'Ecruteak City', 'Burned Tower', 'Bell Tower'],
+      boss: 'Morty', type: 'Spectre', where: 'Ecruteak City', txt: 'Routes 35 à 37 jusqu\'à Ecruteak City (Burned Tower), puis bats Morty.' },
+    { at: ['Route 38', 'Route 39', 'Olivine Lighthouse', 'Route 40', 'Route 41', 'Whirl Islands', 'Cianwood City'],
+      boss: 'Chuck', type: 'Combat', where: 'Cianwood City', txt: 'Va à Olivine City (Jasmine est au phare), traverse la mer jusqu\'à Cianwood City et bats Chuck.' },
+    { at: ['Olivine City', 'Olivine Lighthouse'], after: 'Cianwood City',
+      boss: 'Jasmine', type: 'Acier', where: 'Olivine City', txt: 'Rapporte le remède de Cianwood au phare, puis bats Jasmine à Olivine City.' },
+    { at: ['Route 42', 'Mt. Mortar', 'Mahogany Town', 'Lake of Rage', 'Route 43'],
+      boss: 'Pryce', type: 'Glace', where: 'Mahogany Town', txt: 'Route 42 jusqu\'à Mahogany Town et au Lake of Rage, puis bats Pryce.' },
+    { at: ['Route 44', 'Ice Path', 'Blackthorn City', 'Dragon\'s Den'],
+      boss: 'Clair', type: 'Dragon', where: 'Blackthorn City', txt: 'Route 44 et Ice Path jusqu\'à Blackthorn City, puis bats Clair.' },
+    { at: ['Route 45', 'Route 46', 'Route 27', 'Route 26', 'Tohjo Falls', 'Indigo Plateau', 'Route 28'],
+      boss: 'Ligue de Johto', type: 'Champion', where: 'Indigo Plateau', txt: 'Routes 26 et 27 puis Victory Road jusqu\'à l\'Indigo Plateau : bats la Ligue de Johto.' },
+  ] },
 ];
+const JOHTO = STORY.length - 1;
+const UNOVA_LAST = STORY.length - 2;
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const atPlace = (step, place) => { const p = norm(place); return !!p && step.at.some((a) => { const n = norm(a); return p === n || p.startsWith(`${n} `); }); };
@@ -87,25 +113,29 @@ const atPlace = (step, place) => { const p = norm(place); return !!p && step.at.
  * → le nouveau `g` : un changement de badges repart de la première étape ; un lieu d'une étape plus loin y avance (jamais
  * en arrière – revenir dans une ville déjà vue ne recule pas le guide).
  */
-export function advance(g, badges, place) {
+export function advance(g, badges, place, johto = false) {
   if (!Number.isInteger(badges) || badges < 0) return g;
-  const seg = Math.min(badges, STORY.length - 1);
-  const out = g && g.seg === seg && badges <= 8 ? { ...g } : { seg, step: 0 };
+  // à Johto (le lieu est de Johto), et ensuite tant que le guide y était : l'aventure de Johto
+  const seg = johto || (g?.seg === JOHTO && badges >= 8) ? JOHTO : Math.min(badges, UNOVA_LAST);
+  const out = g && g.seg === seg ? { ...g, seen: [...(g.seen || [])] } : { seg, step: 0, seen: [] };
   out.b = badges;
+  if (place && !out.seen.includes(place)) out.seen = [...out.seen, place].slice(-80);
   const steps = STORY[seg].steps;
   for (let i = out.step; i < steps.length; i++) {
-    if (atPlace(steps[i], place)) { out.step = i; break; }
+    if (atPlace(steps[i], place) && (!steps[i].after || out.seen.includes(steps[i].after))) { out.step = i; break; }
   }
   return out;
 }
 
 /** Le panneau « Guide ». */
-export function GuidePanel({ counter, badges, place, team, rom = null }) {
+export function GuidePanel({ counter, badges, place, team, rom = null, zone = null }) {
   const [all, setAll] = useState(false);
+  // un lieu de Johto : son index de nom passe 255 (romloc.mjs gen5ZoneLocations)
+  const johto = Number.isInteger(zone) && (rom?.data?.mapLoc?.[zone] ?? 0) >= 256;
   useEffect(() => {
-    const g = advance(counter.d.guide, badges, place);
+    const g = advance(counter.d.guide, badges, place, johto);
     if (JSON.stringify(g) !== JSON.stringify(counter.d.guide)) { counter.d.guide = g; counter.save(); counter.changed(); }
-  }, [badges, place]);
+  }, [badges, place, johto]);
   // l'histoire de Black 2 / White 2 seulement (Boundless Black 2 compris) : un autre jeu n'a pas ces étapes
   const family = rom?.data?.family;
   if (family && family !== 'b2w2') {
@@ -115,48 +145,53 @@ export function GuidePanel({ counter, badges, place, team, rom = null }) {
     return html`<div class="panel gd"><h3>Guide</h3><div class="empty">Lance ta partie : le guide suit tes badges et le lieu où tu es.</div></div>`;
   }
   const g0 = counter.d.guide;
-  const g = g0 && g0.seg === Math.min(badges, STORY.length - 1) ? g0 : advance(null, badges, place);
+  const want = johto || (g0?.seg === JOHTO && badges >= 8) ? JOHTO : Math.min(badges, UNOVA_LAST);
+  const g = g0 && g0.seg === want ? g0 : advance(null, badges, place, johto);
   const S = STORY[g.seg];
-  const champ = S.type === 'Champion';
+  const jo = !!S.johto;
+  const cur = S.steps[g.step];
+  const champ = (jo ? cur.type : S.type) === 'Champion';
   const top = Math.max(0, ...(team || []).filter((m) => m && !m.isEgg).map((m) => m.level || 0));
   // le niveau max lu dans la ROM de chacun (Boundless : les siens ; Black 2 normal : l'as du champion), sinon celui de Boundless
-  const romCap = g.seg >= 8 ? rom?.caps?.final?.cap : rom?.caps?.caps?.[g.seg];
-  const cap = Number.isInteger(romCap) && romCap > 0 ? romCap : S.cap;
-  const over = top > cap;
+  const romCap = jo ? null : g.seg >= 8 ? rom?.caps?.final?.cap : rom?.caps?.caps?.[g.seg];
+  const cap = jo ? null : Number.isInteger(romCap) && romCap > 0 ? romCap : S.cap;
+  const over = cap != null && top > cap;
+  const nb = jo ? Math.min(g.step, 8) : badges;   // les pastilles : badges d'Unys, ou arènes de Johto passées
   const next = S.steps[g.step];
   const n = S.steps.length;
   return html`<div class="panel gd">
     <div class="ghead">
-      <h3>Guide</h3>
-      <div class="gbad" title=${`${Math.min(badges, 8)} badge(s) sur 8`}>
-        ${Array.from({ length: 8 }, (_, i) => html`<span key=${i} class=${i < badges ? 'on' : ''}></span>`)}
+      <h3>Guide${jo ? html` <span class="gj">Johto</span>` : ''}</h3>
+      <div class="gbad" title=${jo ? `${nb} arène(s) de Johto passée(s) sur 8` : `${Math.min(badges, 8)} badge(s) sur 8`}>
+        ${Array.from({ length: 8 }, (_, i) => html`<span key=${i} class=${i < nb ? 'on' : ''}></span>`)}
       </div>
     </div>
 
     <div class="gobj">
       <div>
-        <small>${champ ? 'OBJECTIF FINAL' : `BADGE ${badges + 1}`}</small>
-        <b>${champ ? 'Ligue Pokémon · Iris' : `${S.boss} · ${S.type}`}</b>
-        <span class="gw">${champ ? 'Victory Road' : S.where}</span>
+        <small>${jo ? (champ ? 'OBJECTIF FINAL DE JOHTO' : `BADGE DE JOHTO ${g.step + 1}`) : champ ? 'OBJECTIF FINAL' : `BADGE ${badges + 1}`}</small>
+        <b>${jo ? (champ ? 'Ligue de Johto' : `${cur.boss} · ${cur.type}`) : champ ? 'Ligue Pokémon · Iris' : `${S.boss} · ${S.type}`}</b>
+        <span class="gw">${jo ? cur.where : champ ? 'Victory Road' : S.where}</span>
       </div>
-      <div class=${`gcap${over ? ' over' : ''}`} title=${over ? 'Au-dessus du niveau max, ton Pokémon ne gagne plus d\'expérience' : 'Niveau max avant ce combat'}>
+      ${cap != null ? html`<div class=${`gcap${over ? ' over' : ''}`} title=${over ? 'Au-dessus du niveau max, ton Pokémon ne gagne plus d\'expérience' : 'Niveau max avant ce combat'}>
         <small>NIV. MAX</small><b>${cap}</b>${top ? html`<span>${over ? '⚠ ' : ''}toi : ${top}</span>` : ''}
-      </div>
+      </div>` : top ? html`<div class="gcap"><small>TON ÉQUIPE</small><b>${top}</b><span>niv. max</span></div>` : ''}
     </div>
 
     <div class="gnext">
       <div class="gtop"><small>À FAIRE MAINTENANT</small><span class="gn">${g.step + 1} / ${n}</span></div>
-      <span class="gplace">📍 ${next.at[0]}</span>
+      <span class="gplace">📍 ${jo ? next.where : next.at[0]}</span>
       <div class="gtxt">${next.txt}</div>
       <div class="gprog"><i style=${`width:${(g.step / n) * 100}%`}></i></div>
     </div>
 
-    <button class="gall" onClick=${() => setAll(!all)}>${all ? 'Masquer les étapes' : `Voir les ${n} étapes jusqu'au badge`} ${all ? '▴' : '▾'}</button>
+    <button class="gall" onClick=${() => setAll(!all)}>${all ? 'Masquer les étapes' : (jo ? `Voir les ${n} étapes de Johto` : `Voir les ${n} étapes jusqu'au badge`)} ${all ? '▴' : '▾'}</button>
     ${all && html`<ol class="gl">${S.steps.map((s, i) => html`<li key=${i} class=${i < g.step ? 'ok' : i === g.step ? 'cur' : ''}>
         <span class="dot">${i < g.step ? '✓' : i + 1}</span>
-        <div><b>${s.at[0]}${s.opt ? html` <em>facultatif</em>` : ''}</b><span>${s.txt}</span></div></li>`)}</ol>`}
+        <div><b>${jo ? `${s.where} · ${s.boss}` : s.at[0]}${s.opt ? html` <em>facultatif</em>` : ''}</b><span>${s.txt}</span></div></li>`)}</ol>`}
 
-    ${badges >= 8 && html`<div class="gfoot">Après la Ligue, Boundless ouvre Johto. Le guide ne couvre pas encore Johto.</div>`}
+    ${jo ? html`<div class="gfoot">Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. Le guide avance avec les lieux où tu vas. Après les 8 badges, d'après des joueurs : ticket de bateau à Violet City, puis bateau d'Olivine City vers Kanto.</div>`
+      : badges >= 8 && html`<div class="gfoot">Après la Ligue, Boundless ouvre Johto : le guide passe à Johto dès que tu y arrives.</div>`}
     ${place && html`<div class="gfoot">Tu es à <b>${place}</b> · le guide avance tout seul</div>`}
   </div>`;
 }
@@ -193,4 +228,5 @@ export const GUIDE_CSS = `
 .scx .gd .gl li.ok{opacity:.45}.scx .gd .gl li.ok .dot{background:#47e38a;border-color:#47e38a;color:#0a1a10}
 .scx .gd .gl li.cur .dot{background:#3be3ff;border-color:#3be3ff;color:#00222c}
 .scx .gd .gl li.cur b{color:#3be3ff}.scx .gd .gl li.cur span{color:#fff;font-weight:700}
-.scx .gd .gfoot{font-size:11px;color:#8c93c4}.scx .gd .gfoot b{color:#c8cde8}`;
+.scx .gd .gfoot{font-size:11px;color:#8c93c4}
+.scx .gd .gj{font-size:12px;font-weight:900;color:#ff4fd8;background:#ff4fd81f;border-radius:999px;padding:2px 9px;vertical-align:middle}.scx .gd .gfoot b{color:#c8cde8}`;
