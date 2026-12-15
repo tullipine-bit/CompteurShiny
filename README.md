@@ -24,6 +24,24 @@ Il existe en deux versions :
 
 Windows peut afficher « Windows a protégé votre ordinateur » (programme non signé) : **Informations complémentaires** → **Exécuter quand même**.
 
+## Tutoriel
+
+![Le compteur pendant une chasse](docs/images/compteur.webp)
+
+1. **Lancer** – melonDS / DeSmuME : ouvre ta partie puis `CompteurShiny.exe`. Souldew : `INSTALLER.bat` une fois, puis ouvre Souldew. « Surveillance active » en vert = prêt. (Clic droit → « S'ouvrir tout seul avec mes jeux ».)
+2. **Choisir la chasse** – automatique après 3 rencontres du même Pokémon, ou bouton **Choisir** (recherche par nom / n°). Dans Souldew, le filtre **Cette zone** montre les Pokémon de l'endroit avec leur % d'apparition.
+3. **Chasser** – chaque combat sauvage compte (jamais les dresseurs ni tes Pokémon). La barre donne tes chances d'avoir déjà vu le shiny. **−1 / +1** pour corriger, **Historique** pour les 50 dernières rencontres. Raccourcis (programme Windows) : `Ctrl+F11` pause, `Ctrl+F12` mini.
+4. **Le shiny** – bannière, son, notification (**No spoil** : 8 s de délai). Autre espèce = **phase**, la chaîne continue. Tout est gardé dans **Mes shinies**.
+5. **La collection** – **Pokédex** (étoile = déjà eu en shiny) et son onglet **★ Mes shinies** (numéro, rencontres, date, « dans ma partie »).
+6. **Le Guide** – prochain badge, niveau max et étape à faire. Souldew : en direct. Programme Windows : choisis ta sauvegarde `.sav` (mise à jour à chaque sauvegarde en jeu).
+7. **Garder ses chiffres** – clic droit → *Sauvegarder mes chiffres* (programme), bouton ⚙ → 💾 (Souldew, avant chaque mise à jour).
+
+| Choisir (Cette zone) | Mes shinies | Guide |
+|---|---|---|
+| ![Choisir](docs/images/zone.webp) | ![Mes shinies](docs/images/galerie.webp) | ![Guide](docs/images/guide.webp) |
+
+Le site avec le tutoriel illustré : **https://tullipine-bit.github.io/CompteurShiny/**
+
 ## Comment ça marche
 
 - Le compteur lit la mémoire de l'émulateur : il ne modifie **jamais** la ROM ni la sauvegarde.

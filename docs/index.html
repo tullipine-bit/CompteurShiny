@@ -31,7 +31,7 @@ nav a{font-weight:800;text-decoration:none}
 </style>
 <nav><div class="wrap">
   <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1a1f42" stroke="#ffd447" stroke-width="2"/><path d="M15 6l2.6 7.4L25 16l-7.4 2.6L15 26l-2.6-7.4L5 16l7.4-2.6z" fill="#ffd447"/><path d="M24 5l1 2.5L27.5 8.5 25 9.5 24 12l-1-2.5L20.5 8.5 23 7.5z" fill="#3be3ff"/></svg>Compteur Shiny</div>
-  <a href="demo.html">Voir la démo interactive →</a>
+  <span style="display:flex;gap:18px;flex-wrap:wrap"><a href="#tuto">Tutoriel</a><a href="demo.html">Démo interactive →</a></span>
 </div></nav>
 
 <style>
@@ -52,12 +52,12 @@ nav a{font-weight:800;text-decoration:none}
 <header class="hero"><div class="wrap">
   <div>
     <h1>Vos shinies comptés <span>tout seuls</span>, pendant que vous jouez.</h1>
-    <p class="lead">Un petit logiciel Windows qui lit votre partie dans melonDS : il reconnaît chaque Pokémon sauvage, devine votre chasse, compte la chaîne et vous prévient dès qu'un shiny apparaît.</p>
+    <p class="lead">Un petit logiciel Windows qui lit votre partie dans melonDS ou Souldew : il reconnaît chaque Pokémon sauvage, devine votre chasse, compte la chaîne et vous prévient dès qu'un shiny apparaît.</p>
     <a class="dl" href="telechargements/BetaCompteur.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>Télécharger le Compteur Shiny</a>
     <div class="meta">BetaCompteur.zip · 145 Ko · Windows 10 et 11 · rien à installer</div>
     <div class="meta" style="margin-top:14px">Vous jouez dans <b>Souldew</b> ? <a style="color:#ffd447;font-weight:800" href="telechargements/CompteurShiny-Souldew.zip" download>Version intégrée à Souldew</a> (avec le guide en direct et les Pokémon de la zone).</div>
       </div>
-  <img class="shot" src="images/compteur.webp" alt="Fenêtre du Compteur Shiny pendant une chasse : image du Pokémon, rencontres, chaîne, shiny trouvés">
+  <img class="shot" src="images/compteur.webp" alt="Le Compteur Shiny pendant une chasse de Ponchiot : rencontres et chaîne avec boutons −1 / +1, shiny trouvés, barre de chance, boutons Choisir, Pokédex, Mes shinies, Historique, Guide">
 </div></header>
 
 <style>
@@ -85,6 +85,69 @@ nav a{font-weight:800;text-decoration:none}
   <div class="tip"><b>Windows affiche « Windows a protégé votre ordinateur » ?</b> C'est normal pour un petit logiciel non signé : cliquez sur « Informations complémentaires », puis « Exécuter quand même ».</div>
 </div></section>
 
+
+<style>
+.tuto{padding-block:50px}
+.tuto>.wrap>p{color:var(--mut);margin:8px 0 22px}
+.tl{display:flex;flex-direction:column;gap:14px;counter-reset:t}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+@media(max-width:860px){.tr{grid-template-columns:minmax(0,1fr)}}
+.tr h3{font-size:21px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.tr h3::before{counter-increment:t;content:counter(t);display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--gold);color:#1d1400;font-size:18px}
+.tr ul{margin:0;padding-left:20px;color:var(--mut);font-size:15px}
+.tr li{margin:4px 0}.tr li b{color:var(--ink)}
+.tr img{border-radius:14px;box-shadow:0 16px 40px #0006;width:100%;max-width:440px;margin-inline:auto;display:block}
+.tr.txt{grid-template-columns:minmax(0,1fr)}
+kbd{font:800 13px Nunito,sans-serif;background:#1e2450;border:1px solid #34408a;border-radius:6px;padding:1px 6px}
+</style>
+<section class="tuto" id="tuto"><div class="wrap">
+  <h2>Tutoriel : comment l'utiliser</h2>
+  <p>Le compteur fait presque tout tout seul. Voici comment profiter de chaque bouton.</p>
+  <div class="tl">
+    <div class="tr"><div><h3>Lancez le jeu, puis le compteur</h3><ul>
+      <li><b>melonDS / DeSmuME</b> : ouvrez votre partie, puis double-cliquez sur <b>CompteurShiny.exe</b>.</li>
+      <li><b>Souldew</b> : lancez <b>INSTALLER.bat</b> une fois, puis ouvrez Souldew : le compteur apparaît à côté du jeu.</li>
+      <li>« Surveillance active » en vert : c'est prêt. Clic droit → « S'ouvrir tout seul avec mes jeux » pour ne plus y penser.</li>
+    </ul></div><img src="images/compteur.webp" alt="La fenêtre du compteur pendant une chasse" loading="lazy"></div>
+
+    <div class="tr"><div><h3>Choisissez votre chasse</h3><ul>
+      <li>Rien à faire : après <b>3 rencontres</b> du même Pokémon, le compteur le prend comme chasse.</li>
+      <li>Ou bouton <b>Choisir</b> : cherchez par nom ou numéro, cliquez, puis « Chasser ce Pokémon ».</li>
+      <li>Dans Souldew, le filtre <b>« Cette zone »</b> liste les Pokémon de l'endroit où vous êtes, avec leur % d'apparition.</li>
+    </ul></div><img src="images/zone.webp" alt="La liste Choisir, filtrée sur les Pokémon de la zone avec leur pourcentage" loading="lazy"></div>
+
+    <div class="tr txt"><div><h3>Chassez : tout est compté</h3><ul>
+      <li>Chaque combat sauvage ajoute 1 à <b>RENCONTRES</b> et à la <b>CHAÎNE</b>. Les dresseurs et vos propres Pokémon ne comptent jamais.</li>
+      <li>La barre montre vos chances d'avoir déjà vu le shiny (taux 1 sur 171 avec le Charme Chroma, réglable).</li>
+      <li>Un oubli ? Les boutons <b>−1 / +1</b> corrigent. <b>Historique</b> montre les 50 dernières rencontres.</li>
+      <li>Raccourcis en jeu (programme Windows) : <kbd>Ctrl</kbd>+<kbd>F11</kbd> pause, <kbd>Ctrl</kbd>+<kbd>F12</kbd> mode mini.</li>
+    </ul></div></div>
+
+    <div class="tr"><div><h3>Le shiny arrive</h3><ul>
+      <li>Bannière dorée, son et notification Windows. Avec <b>No spoil</b>, l'alerte attend 8 s que le jeu le montre.</li>
+      <li>Un shiny d'une autre espèce compte comme une <b>phase</b> : votre chaîne continue.</li>
+      <li><b>Mes shinies</b> garde chaque shiny avec ses rencontres, sa date et son niveau. Croix ✕ ou clic droit : supprimer une erreur.</li>
+    </ul></div><img src="images/galerie.webp" alt="La galerie Mes shinies" loading="lazy"></div>
+
+    <div class="tr"><div><h3>Suivez votre collection</h3><ul>
+      <li><b>Pokédex</b> : les 1 025 Pokémon, une étoile sur ceux eus en shiny.</li>
+      <li>Onglet <b>★ Mes shinies</b> : numéro, rencontres, date, et « dans ma partie » s'il est dans votre équipe.</li>
+    </ul></div><img src="images/pokedex.webp" alt="Le Pokédex, onglet Mes shinies" loading="lazy"></div>
+
+    <div class="tr"><div><h3>Ne vous perdez plus : le Guide</h3><ul>
+      <li>Bouton <b>Guide</b> : le prochain badge, le niveau max, l'étape à faire et où aller.</li>
+      <li><b>Souldew</b> : il suit vos badges et votre position en direct.</li>
+      <li><b>Programme Windows</b> : choisissez votre sauvegarde <b>.sav</b> (à côté de la ROM). Il se met à jour à chaque sauvegarde en jeu.</li>
+      <li>Histoire de Noir 2 / Boundless jusqu'à la Ligue (Johto pas encore couvert).</li>
+    </ul></div><img src="images/guide.webp" alt="Le Guide de l'aventure" loading="lazy"></div>
+
+    <div class="tr txt"><div><h3>Gardez vos chiffres</h3><ul>
+      <li>Programme Windows : clic droit → <b>Sauvegarder mes chiffres</b> / <b>Restaurer une sauvegarde</b>.</li>
+      <li>Souldew : bouton <b>⚙</b> → 💾 Sauvegarder / 📂 Restaurer. À faire avant chaque mise à jour de Souldew.</li>
+    </ul></div></div>
+  </div>
+</div></section>
+
 <style>
 .feat{background:var(--band);padding-block:50px;border-block:1px solid var(--line)}
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 30px}
@@ -107,8 +170,8 @@ nav a{font-weight:800;text-decoration:none}
     <div class="f"><h3>Il vous prévient</h3><p>Shiny à 1 chance sur 171 (Charme Chroma) : bannière dorée, son et notification Windows. Un shiny d'une autre espèce compte comme une phase, et votre chaîne continue.</p></div>
   </div>
   <div class="duo">
-    <figure><img src="images/galerie.webp" alt="Galerie Mes shinies : une carte par shiny avec son image et le nombre de rencontres"><figcaption>Mes shinies : chaque shiny avec son image, le nombre de rencontres, la date et le niveau. Exemple avec des chiffres fictifs.</figcaption></figure>
-    <figure><img src="images/pokedex.webp" alt="Pokédex avec une étoile dorée sur les Pokémon déjà obtenus en shiny"><figcaption>Pokédex : les 1 025 Pokémon, avec une étoile dorée sur ceux que vous avez eus en shiny. Un double-clic lance la chasse.</figcaption></figure>
+    <figure><img src="images/galerie.webp" alt="Galerie Mes shinies : une carte par shiny avec son image et le nombre de rencontres"><figcaption>Mes shinies : chaque shiny avec son image, le nombre de rencontres, la date et le niveau, et vos records. Exemple avec des chiffres fictifs.</figcaption></figure>
+    <figure><img src="images/pokedex.webp" alt="Pokédex, onglet Mes shinies : numéro, nom, rencontres, date et niveau de chaque shiny"><figcaption>Pokédex : les 1 025 Pokémon, et l'onglet « Mes shinies » avec le numéro, les rencontres et la date de chacun. Un clic lance la chasse.</figcaption></figure>
   </div>
 </div></section>
 
@@ -124,7 +187,7 @@ nav a{font-weight:800;text-decoration:none}
   <h2>Ce qu'il faut</h2>
   <div class="cgrid">
     <div class="cg"><small>Système</small><b>Windows 10 ou 11</b></div>
-    <div class="cg"><small>Émulateur</small><b>melonDS ou DeSmuME</b></div>
+    <div class="cg"><small>Émulateur</small><b>melonDS, DeSmuME ou Souldew</b></div>
     <div class="cg"><small>Jeux</small><b>Noir 2, Blanc 2, Boundless Black 2</b></div>
     <div class="cg"><small>Votre ROM et votre sauvegarde</small><b>Jamais modifiées</b></div>
   </div>

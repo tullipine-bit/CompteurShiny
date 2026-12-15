@@ -337,7 +337,7 @@ const CSS = `
 .scx .pkr{display:flex;gap:10px;align-items:baseline;width:100%;background:none;border:0;color:#e9ecff;padding:5px 8px;text-align:left;font:inherit;font-size:13px;cursor:pointer}
 .scx .pkr:hover{background:#232a60}.scx .pkr.sel{background:#0a64c8}
 .scx .pkr .n{color:#c8cde8;font-variant-numeric:tabular-nums;flex:none}.scx .pkr .cur{color:#ffd447;font-weight:800}
-.scx .pkr .rc{color:#c8cde8}.scx .pkr .st{color:#ffd447}.scx .pkr .pc{margin-left:auto;color:#3be3ff;font-weight:900}
+.scx .pkr .rc{color:#c8cde8}.scx .pkr .stp{color:#ffd447}.scx .pkr .pc{margin-left:auto;color:#3be3ff;font-weight:900}
 .scx .pkr.sel .cur,.scx .pkr.sel .rc,.scx .pkr.sel .n{color:#fff}
 .scx .pkb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .scx .pkb button{flex:1 1 auto;font:inherit;font-size:12px;font-weight:700;background:#fff;color:#141a40;border:1px solid #9aa0c8;border-radius:4px;padding:7px 10px;cursor:pointer;white-space:normal}
@@ -535,7 +535,7 @@ function PickList({ counter, gen, zone, name, onDone }) {
           <span class="n">${num4(id)}</span><span class="nm">${name(id)}</span>
           ${id === sp && html`<span class="cur">➞ chasse en cours</span>`}
           ${d.esp[id] ? html`<span class="rc">· ${d.esp[id]} renc.</span>` : ''}
-          ${counter.shinyOf(id) ? html`<span class="st">★</span>` : ''}
+          ${counter.shinyOf(id) ? html`<span class="stp">★</span>` : ''}
           ${pct.has(id) && html`<span class="pc">${pct.get(id)} %</span>`}</button>`)
         : html`<div class="empty" style="padding:10px">${f === 'zone' ? 'Pas de Pokémon sauvage dans cette zone.' : 'Aucun Pokémon trouvé.'}</div>`}
       ${ids.length > shown.length && html`<div class="empty" style="padding:8px 10px">… ${ids.length - shown.length} autres : tapez un nom pour les trouver.</div>`}
