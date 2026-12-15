@@ -1,0 +1,57 @@
+COMPTEUR SHINY v1.0 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
+==================================================================================
+
+INSTALLATION
+  1. Decompressez ce dossier ou vous voulez (ex. Documents\CompteurShiny).
+  2. Lancez melonDS, DeSmuME ou Souldew et chargez votre partie.
+  3. Double-cliquez sur CompteurShiny.exe. Rien d'autre a installer.
+     Si Windows affiche "Windows a protege votre ordinateur" :
+     "Informations complementaires" puis "Executer quand meme".
+  4. En bas de la fenetre : "Surveillance active" = c'est pret.
+
+TOUT EST AUTOMATIQUE
+  - plusieurs fenetres melonDS en meme temps : toutes sont surveillees, leurs
+    rencontres s'additionnent ; un shiny indique le n° du jeu et fait clignoter sa fenetre ;
+  - chaque Pokemon sauvage COMBATTU est compte (pas ceux des dresseurs, ni ceux
+    seulement visibles sur la carte avec le patch Overworld Encounters) ;
+  - la chasse est devinee apres 3 rencontres de la meme espece (ou bouton Choisir) ;
+  - RENCONTRES / CHAINE / SHINY TROUVES, temps, rencontres par heure, phases ;
+  - shiny : banniere doree, son, notification Windows. Le shiny est reconnu avec
+    la regle exacte du jeu, lue dans la ROM : aucun faux shiny.
+    Le taux (clic droit, 1/171 avec le Charme Chroma par defaut) ne sert qu'aux estimations.
+  - vos propres Pokemon (equipe chargee avec la sauvegarde) ne comptent jamais.
+
+OUVERTURE AUTOMATIQUE
+  - Clic droit sur la fenetre > "S'ouvrir tout seul avec mes jeux" : le compteur demarre
+    discretement avec Windows et apparait des que Souldew, melonDS ou DeSmuME tourne.
+  - Ou double-cliquez sur "Souldew + Compteur.bat" pour lancer les deux ensemble.
+
+BOUTONS
+  Choisir      liste de tous les Pokemon pour fixer votre chasse
+  Pokedex      tous les Pokemon, etoile = shiny trouve ou deja dans votre partie
+               (equipe et boites PC lues automatiquement ; double-clic = chasser)
+  Mes shinies  galerie avec image et nombre de rencontres (clic droit = supprimer)
+  Son          couper / remettre le son des shinies
+  No spoil     le shiny n'est annonce qu'apres 8 s, le temps que le jeu le montre
+  Mini         petite fenetre (double-clic sur la fenetre aussi)
+  Guide        ou aller pour continuer l'histoire : choisis ta sauvegarde (.sav, a cote
+               de ta ROM). Il lit tes badges, le lieu ou tu as sauvegarde et ton equipe,
+               et se met a jour a chaque sauvegarde en jeu.
+  -1 / +1      sous RENCONTRES et sous CHAINE : corriger a la main la chasse en cours
+  Carte RENCONTRES (clic) : historique des 50 dernieres rencontres
+
+RACCOURCIS (meme en jeu)
+  Ctrl+F11  pause / reprise
+  Ctrl+F12  mode mini
+
+SAUVEGARDE DE VOS CHIFFRES
+  Clic droit > "Sauvegarder mes chiffres" / "Restaurer une sauvegarde".
+
+FICHIERS
+  compteur_shiny.txt      vos chiffres (gardez-le pour ne rien perdre)
+  compteur_shiny_noms.txt noms donnes aux Pokemon du hack
+  images\                 images telechargees une fois
+  shiny.wav (optionnel)   votre propre son de shiny
+
+La ROM et votre sauvegarde ne sont jamais modifiees.
+

@@ -1,0 +1,63 @@
+# ✨ Compteur Shiny
+
+Un compteur de shinies **100 % automatique** pour Pokémon Noir 2 / Blanc 2 et **Boundless Black 2** : il reconnaît chaque Pokémon sauvage combattu, devine ta chasse, compte la chaîne et te prévient dès qu'un shiny apparaît.
+
+Il existe en deux versions :
+
+| | **BetaCompteur** (programme Windows) | **Compteur intégré à Souldew** |
+|---|---|---|
+| Pour qui | melonDS, DeSmuME, Souldew | Souldew 3.3.2 |
+| Rencontres, chaîne, shinies, phases | ✅ | ✅ |
+| Alerte (bannière, son, notification), No spoil | ✅ | ✅ |
+| Choisir sa chasse, Pokédex, Mes shinies | ✅ | ✅ |
+| Boutons −1 / +1, historique, sauvegarde des chiffres | ✅ | ✅ |
+| Plusieurs fenêtres d'émulateur en même temps | ✅ | — |
+| Guide de l'aventure | ✅ d'après ta sauvegarde `.sav` | ✅ en direct |
+| Pokémon de la zone (avec % d'apparition) | — | ✅ |
+
+## Télécharger
+
+- **BetaCompteur** : [`docs/telechargements/BetaCompteur.zip`](docs/telechargements/BetaCompteur.zip) — extraire, puis lancer `CompteurShiny.exe`. Rien à installer.
+- **Version Souldew** : [`docs/telechargements/CompteurShiny-Souldew.zip`](docs/telechargements/CompteurShiny-Souldew.zip) — fermer Souldew, extraire, lancer `INSTALLER.bat`. `DESINSTALLER.bat` remet Souldew comme avant.
+
+Windows peut afficher « Windows a protégé votre ordinateur » (programme non signé) : **Informations complémentaires** → **Exécuter quand même**.
+
+## Comment ça marche
+
+- Le compteur lit la mémoire de l'émulateur : il ne modifie **jamais** la ROM ni la sauvegarde.
+- Un Pokémon est **shiny** selon la règle exacte du jeu (valeur shiny < 8, vérifiée dans le code ARM9 de Black 2 et de Boundless). Le taux affiché (1 sur 171 avec le Charme Chroma, réglable) ne sert qu'aux estimations.
+- Les Pokémon des dresseurs et tes propres Pokémon (ils ont une date de capture) ne comptent jamais.
+- Le **Guide** suit l'histoire de Black 2, que Boundless garde. Il lit tes badges et ton lieu (en direct dans Souldew, dans la sauvegarde `.sav` pour BetaCompteur). Johto n'est pas encore couvert.
+
+## Contenu du dépôt
+
+```
+betacompteur/   code source du programme Windows (C, Win32) – ./build.sh compile avec mingw-w64
+souldew/        les fichiers ajoutés / modifiés dans Souldew 3.3.2 + INSTALLER.bat / DESINSTALLER.bat
+docs/           le site (GitHub Pages) et les téléchargements
+```
+
+### Compiler BetaCompteur
+
+Depuis Linux (ou WSL) avec `mingw-w64` :
+
+```sh
+cd betacompteur
+./build.sh
+```
+
+### Le module Souldew
+
+`souldew/fichiers/` reprend l'arborescence de Souldew (`resources/app`) :
+
+- `web/lib/shinycounter.mjs` : le compteur (nouveau) ;
+- `web/lib/shinyguide.mjs` : le guide de l'aventure (nouveau) ;
+- `web/views/play.mjs`, `web/views/location.mjs`, `shared/live/romloc.mjs`, `shared/live/parse.mjs`, `server/lib/romloc.mjs` : les petites modifications pour brancher le compteur (marquées « ajout compteur shiny »).
+
+Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALLER.bat` si la nouvelle version est compatible.
+
+## Licence
+
+[GPL-3.0](LICENSE), comme [Souldew](https://github.com/souldewapp/souldew), dont le module reprend et modifie des fichiers.
+
+Pokémon et les noms associés appartiennent à Nintendo, Game Freak et The Pokémon Company. Ce projet n'est pas affilié à eux. Aucune ROM n'est fournie.

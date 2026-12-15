@@ -1,0 +1,621 @@
+// Compteur shiny (ajout) : la fenêtre du « Compteur Shiny » dans souldew. Elle compte les combats sauvages par espèce,
+// la chaîne depuis le dernier shiny et les shinies trouvés, à partir des lectures de combat de souldew
+// (shared/live/parse.mjs playerBattle) – les mêmes que le panneau de combat. Les combats de dresseurs ne comptent pas.
+// Les chiffres restent dans souldew (localStorage), d'une session à l'autre.
+import { html, useState, useEffect } from '/vendor/htm-preact.mjs';
+import { Sprite } from './ui.mjs';
+import { speciesName, FAKEMON } from './data.mjs';
+import { wildBattle } from './missed.mjs';
+import { GuidePanel, GUIDE_CSS } from './shinyguide.mjs';
+
+const KEY = 'souldew.shinyCounter.v1';
+/** Lectures « sauvage » qu'il faut avant de compter un combat (une lecture isolée ne décide rien). */
+const READS = 2;
+/** Rencontres de la même espèce, parmi les dernières, pour deviner la chasse. */
+const GUESS = 3;
+/** Un combat qui « revient » moins de 1,6 s après sa dernière lecture est le même (une lecture qui a clignoté). */
+const FLICKER_MS = 1600;
+/** Au-delà de 5 min sans rencontre, la pause ne compte pas dans le temps de chasse. */
+const IDLE_MS = 5 * 60 * 1000;
+/** No spoil : l'alerte arrive 8 s après le début du combat. */
+const NOSPOIL_MS = 8000;
+
+const vide = () => ({ total: 0, esp: {}, dep: {}, temps: {}, shinies: [], chasse: 0, verrou: false, rec: [], taux: 171, muet: false, nospoil: false, lastAt: 0 });
+
+export class ShinyCounter {
+  constructor(storage = globalThis.localStorage) {
+    this.storage = storage;
+    this.d = vide();
+    try {
+      const raw = storage?.getItem(KEY);
+      if (raw) this.d = { ...vide(), ...JSON.parse(raw) };
+    } catch { /* stockage indisponible : on compte quand même, sans garder */ }
+    // (une fois : le joueur a le Charme Chroma – Boundless 1 sur 171)
+    if (!this.d.charme171) { this.d.charme171 = 1; this.d.taux = 171; this.save(); }
+    this.session = 0;
+    this.cur = null; // le combat en cours : { wild, trainer, foes: Map, counted, last }
+    this.lastEnd = null;
+    this.hit = null; // la dernière alerte montrée : { species, n, phase, chasse, at }
+    this.listeners = new Set();
+  }
+
+  save() {
+    try { this.storage?.setItem(KEY, JSON.stringify(this.d)); } catch { /* plein ou refusé */ }
+  }
+
+  changed() { for (const f of this.listeners) { try { f(); } catch { /* */ } } }
+
+  /** Une lecture de combat (null hors combat) → { species, shiny, level, n, phase } au moment où un combat sauvage est compté. */
+  see(fight, now = Date.now()) {
+    if (!fight || !fight.enemy?.species || fight.tutorial) {
+      if (fight) return null; // (un combat sans adversaire lu : il continue)
+      let out = null;
+      const c0 = this.cur;
+      // un combat très court (avance rapide, fuite immédiate) : vu sauvage, jamais dresseur → il compte à sa fin
+      if (c0 && !c0.counted && c0.wild >= 1 && c0.trainer === 0) {
+        c0.counted = true;
+        out = this.count(this.foe(), now);
+      }
+      if (c0) this.lastEnd = { foe: this.foe(), at: c0.last, counted: c0.counted };
+      this.cur = null;
+      return out;
+    }
+    // un autre Pokémon (autre PID) sans écran entre les deux : le combat d'avant est fini
+    let prev = null;
+    if (this.cur && fight.enemy.pid != null && this.cur.pid != null && fight.enemy.pid !== this.cur.pid) prev = this.see(null, now);
+    if (!this.cur) {
+      const e = fight.enemy;
+      // le même combat qui revient (une lecture qui a clignoté) : même Pokémon – même PID quand souldew le donne
+      const lf = this.lastEnd?.foe;
+      const back = this.lastEnd && now - this.lastEnd.at < FLICKER_MS && lf && lf.species === e.species && lf.level === e.level
+        && (lf.pid == null || e.pid == null || lf.pid === e.pid);
+      this.cur = { wild: 0, trainer: 0, foes: new Map(), counted: !!(back && this.lastEnd.counted), pid: e.pid ?? null };
+    }
+    const c = this.cur;
+    c.last = now;
+    c[fight.kind === 'wild' ? 'wild' : 'trainer']++;
+    const k = `${fight.enemy.species}/${fight.enemy.level ?? ''}/${fight.enemy.shiny ? 1 : 0}/${fight.enemy.pid ?? ''}`;
+    c.foes.set(k, { n: (c.foes.get(k)?.n || 0) + 1, enemy: fight.enemy });
+    if (c.counted || c.wild < READS || !wildBattle(c)) return prev;
+    c.counted = true;
+    return this.count(this.foe(), now) || prev;
+  }
+
+  /** Le Pokémon du combat : celui que le plus de lectures ont montré. */
+  foe() {
+    if (!this.cur?.foes?.size) return null;
+    return [...this.cur.foes.values()].reduce((a, x) => (x.n > a.n ? x : a)).enemy;
+  }
+
+  count(e, now = Date.now()) {
+    const d = this.d;
+    if (e.pid != null) {
+      this.pids = this.pids || [];
+      if (this.pids.includes(e.pid)) return null; // (ce Pokémon-là est déjà compté)
+      this.pids = [...this.pids, e.pid].slice(-40);
+    }
+    const sp = e.species;
+    // le temps passé depuis la rencontre d'avant va à la chasse (une longue pause ne compte pas)
+    const gap = d.lastAt ? now - d.lastAt : 0;
+    d.lastAt = now;
+    d.total++;
+    this.session++;
+    d.esp[sp] = (d.esp[sp] || 0) + 1;
+    d.dep[sp] = (d.dep[sp] || 0) + 1;
+    d.rec = [...d.rec, sp].slice(-30);
+    d.hist = [...(d.hist || []), { sp, lvl: e.level ?? null, sh: e.shiny ? 1 : 0, at: now }].slice(-50);
+    this.guess();
+    const ch = d.chasse || sp;
+    if (gap > 0 && gap < IDLE_MS) d.temps[ch] = (d.temps[ch] || 0) + gap;
+    let out = { species: sp, shiny: !!e.shiny, level: e.level ?? null, n: d.dep[sp], phase: false };
+    if (e.shiny) {
+      const phase = !!d.chasse && d.chasse !== sp;
+      const n = phase ? d.dep[d.chasse] || 0 : d.dep[sp];
+      d.shinies.push({ sp, n, lvl: e.level ?? null, chasse: d.chasse || 0, date: new Date(now).toISOString() });
+      if (!phase) d.temps[sp] = 0;
+      d.dep[sp] = 0;
+      out = { ...out, n, phase, chasse: d.chasse || 0 };
+    }
+    this.save();
+    this.changed();
+    return out;
+  }
+
+  guess() {
+    const d = this.d;
+    if (d.verrou) return;
+    const c = {};
+    let best = 0, bn = 0;
+    for (const s of d.rec) {
+      c[s] = (c[s] || 0) + 1;
+      if (c[s] > bn || (c[s] === bn && s === d.rec[d.rec.length - 1])) { bn = c[s]; best = s; }
+    }
+    if (bn >= GUESS) d.chasse = best;
+  }
+
+  choose(sp) {
+    if (sp) { this.d.chasse = sp; this.d.verrou = true; } else { this.d.verrou = false; this.d.chasse = 0; this.guess(); }
+    this.save(); this.changed();
+  }
+
+  toggle(k) { this.d[k] = !this.d[k]; this.save(); this.changed(); }
+
+  /** L'équipe lue par souldew : ses Pokémon shiny sont « dans ma partie » (gardés même après les avoir rangés). */
+  noteParty(team) {
+    let add = false;
+    const pos = { ...(this.d.possede || {}) };
+    for (const x of team || []) {
+      if (!x?.shiny || x.isEgg || !x.species || pos[x.species]) continue;
+      pos[x.species] = new Date().toISOString();
+      add = true;
+    }
+    if (add) { this.d.possede = pos; this.save(); this.changed(); }
+  }
+
+  /** Un nom à soi pour un Pokémon (vide : le nom du jeu). */
+  rename(sp, txt) {
+    this.d.noms = { ...(this.d.noms || {}) };
+    if (txt && txt.trim()) this.d.noms[sp] = txt.trim(); else delete this.d.noms[sp];
+    this.save(); this.changed();
+  }
+
+  removeShiny(i) { this.d.shinies.splice(i, 1); this.save(); this.changed(); }
+
+  setRate(n) { this.d.taux = n; this.save(); this.changed(); }
+
+  /** +1 / −1 à la main sur la chasse en cours, jamais sous 0 : `what` = 'chaine' (la chaîne seule) ou 'renc' (les
+   * rencontres de ce Pokémon et le total, avec l'historique). */
+  adjust(delta, what = 'chaine') {
+    const d = this.d, sp = d.chasse;
+    if (!sp) return;
+    if (what === 'chaine') {
+      if (delta < 0 && !(d.dep[sp] > 0)) return;
+      d.dep[sp] = Math.max(0, (d.dep[sp] || 0) + delta);
+    } else {
+      if (delta < 0 && !(d.esp[sp] > 0)) return;
+      d.esp[sp] = Math.max(0, (d.esp[sp] || 0) + delta);
+      d.total = Math.max(0, d.total + delta);
+      if (delta > 0) d.hist = [...(d.hist || []), { sp, lvl: null, sh: 0, at: Date.now(), main: 1 }].slice(-50);
+      else {
+        const h = [...(d.hist || [])];
+        for (let i = h.length - 1; i >= 0; i--) if (h[i].sp === sp && !h[i].sh) { h.splice(i, 1); break; }
+        d.hist = h;
+      }
+    }
+    this.save(); this.changed();
+  }
+
+  /** Une sauvegarde des chiffres (fichier .json) – à garder, ou pour passer sur un autre PC. */
+  exportFile() {
+    const blob = new Blob([JSON.stringify(this.d, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `compteur-shiny-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  importFile(onDone) {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = async () => {
+      try {
+        const j = JSON.parse(await inp.files[0].text());
+        if (typeof j !== 'object' || !j || typeof j.total !== 'number' || !Array.isArray(j.shinies)) throw new Error('format');
+        this.d = { ...vide(), ...j };
+        this.save(); this.changed(); onDone?.(true);
+      } catch { onDone?.(false); }
+    };
+    inp.click();
+  }
+
+  /** Chance (0–1) d'avoir déjà eu au moins un shiny en `n` rencontres. */
+  odds(n) { return 1 - (1 - 1 / (this.d.taux || 512)) ** n; }
+
+  shinyOf(sp) { return this.d.shinies.filter((x) => x.sp === sp).length; }
+  phasesOf(sp) { return this.d.shinies.filter((x) => x.chasse === sp && x.sp !== sp).length; }
+
+  /** Un shiny compté : l'alerte (son, bannière), tout de suite ou après 8 s en « No spoil ». */
+  reveal(hit, show) {
+    const go = () => {
+      this.hit = { ...hit, at: Date.now() };
+      if (!this.d.muet) chime();
+      // une notification Windows aussi (utile quand souldew est derrière une autre fenêtre)
+      try {
+        if (!this.d.nonotif && globalThis.Notification) {
+          const nm = speciesName(hit.species, 'fr');
+          const body = hit.phase ? `PHASE : ${nm} shiny (chasse : ${speciesName(hit.chasse, 'fr')})` : `${nm} shiny après ${hit.n} rencontre(s) !`;
+          const send = () => new Notification('✦ SHINY ! ✦', { body, silent: true });
+          if (Notification.permission === 'granted') send();
+          else if (Notification.permission !== 'denied') Notification.requestPermission().then((p) => { if (p === 'granted') send(); });
+        }
+      } catch { /* pas de notifications ici */ }
+      show?.(this.hit);
+      this.changed();
+    };
+    if (this.d.nospoil) setTimeout(go, NOSPOIL_MS); else go();
+  }
+}
+
+// ---- les Pokémon de la zone (les tables de rencontres de la ROM : shared/live/romloc.mjs gen5Encounters) ---------------
+
+const METHODS = ['Herbe', 'Herbe sombre', 'Herbe bruissante', 'Surf', 'Surf (remous)', 'Pêche', 'Pêche (remous)'];
+
+/**
+ * Où est le joueur et qui vit là : `here` = { id (lieu), map (zone) } (shared/live/location.mjs readB2W2), `rom` =
+ * romDataNow() (web/views/location.mjs). → { place, groups: [{ label, mons: [{ id, form, lo, hi, p }] }] } ou null.
+ * Les méthodes aux mêmes Pokémon (herbe et herbe bruissante souvent) n'en font qu'une.
+ */
+export function zoneMons(here, rom) {
+  const d = rom?.data;
+  if (!d?.enc5 || !d.zoneHeaders || !Number.isInteger(here?.map)) return null;
+  const at = (here.map * 48 + 0x14) * 2;
+  if (at + 2 > d.zoneHeaders.length) return null;
+  const set = parseInt(d.zoneHeaders.substr(at, 2), 16);
+  const place = here.name || d.names?.[here.id] || '';
+  if (set === 255 || !d.enc5[set]) return { place, groups: [] };
+  const sp = rom.species;
+  const app = (n) => (sp?.map ? sp.map[n] || (sp.unknown?.[n] ? FAKEMON + n : 0) : n);
+  const by = new Map();
+  for (const [m, n, form, lo, hi, p] of d.enc5[set]) {
+    const id = app(n);
+    if (!id) continue;
+    if (!by.has(m)) by.set(m, []);
+    by.get(m).push({ id, form, lo, hi, p });
+  }
+  const groups = [];
+  for (const m of [...by.keys()].sort((a, b) => a - b)) {
+    const mons = by.get(m).sort((a, b) => b.p - a.p);
+    const sig = mons.map((x) => `${x.id}/${x.form}/${x.p}`).join(',');
+    const same = groups.find((g) => g.sig === sig);
+    if (same) same.label += ` · ${METHODS[m].toLowerCase()}`;
+    else groups.push({ label: METHODS[m] || '?', sig, mons });
+  }
+  return { place, groups };
+}
+
+// ---- affichage : la même fenêtre que sur le site -----------------------------------------------------------------
+
+const CSS = `
+.scx{background:linear-gradient(#181e48,#0a0c1c);border:2px solid #34469a;border-radius:16px;padding:14px;color:#e9ecff;transition:border-color .2s,box-shadow .2s;position:relative;margin-top:8px;font-family:Nunito,"Segoe UI",system-ui,sans-serif;line-height:1.4}
+.scx *{box-sizing:border-box;min-width:0}
+.scx.flash{border-color:#ffd447;box-shadow:0 0 26px #ffd44788}
+.scx .wtitle{display:flex;justify-content:space-between;color:#8c93c4;font-size:13px;margin:-4px 0 8px}
+.scx .head{display:flex;gap:14px;align-items:center}
+.scx .ava{width:96px;height:96px;flex:none;border-radius:50%;background:#3be3ff30;border:2px solid #3be3ffcc;display:grid;place-items:center;overflow:visible}
+.scx.flash .ava{background:#ffd44770;border-color:#ffd447}
+.scx .ava .sprite img{image-rendering:pixelated}
+.scx .hn{font-size:24px;font-weight:900;color:#ffd447;text-transform:uppercase;overflow-wrap:anywhere;line-height:1.08}
+.scx .hs{color:#8c93c4;font-size:13px}.scx .ht{font-size:13px}
+.scx .st{font-size:12px;color:#47e38a;display:flex;align-items:center;gap:6px}.scx .st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.scx .ban{margin:12px 0 0;background:linear-gradient(#ffde6e,#ffaa28);color:#281800;border-radius:12px;padding:10px;text-align:center;font-weight:900;cursor:pointer}
+.scx .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.scx .cd{background:#1c2250;border:1px solid #30397a;border-radius:14px;padding:10px 4px 8px;text-align:center}
+.scx .cd i{display:block;height:4px;border-radius:2px;margin:0 14px 8px}
+.scx .cd small{display:block;font-size:10px;font-weight:900;color:#8c93c4}
+.scx .cd b{display:block;font-size:28px;font-weight:900;line-height:1.2}
+.scx .cd.c{cursor:pointer}.scx .cd.c:hover{border-color:#ffd447}
+.scx .odds{text-align:center;color:#ffd447;font-weight:900;font-size:14px;margin:12px 0 2px}
+.scx .stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#8c93c4;font-size:12px}
+.scx .stats .ph{color:#ff4fd8}
+.scx .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.scx .btns button{background:#1e2450;color:#e9ecff;border:1px solid #34408a;border-radius:20px;padding:8px 14px;font:inherit;font-weight:800;font-size:13px;min-height:40px;cursor:pointer}
+.scx .btns button:hover,.scx .btns button.on{border-color:#3be3ff;color:#ffd447}
+.scx.mini .ava{width:64px;height:64px}
+.scx .mininb{font-size:34px;font-weight:900;color:#ff4fd8;line-height:1}
+.scx .pick{margin-top:10px;max-height:380px;overflow:auto;background:#10143a;border:1px solid #34408a;border-radius:12px}
+.scx .pick button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#e9ecff;padding:6px 10px;text-align:left;min-height:44px;font:inherit;cursor:pointer}
+.scx .pick button:hover{background:#232a60}
+.scx .panel{margin-top:10px;background:linear-gradient(#181e48,#0c0f24);border:1px solid #34407e;border-radius:14px;padding:12px;max-height:420px;overflow:auto}
+.scx .panel h3{font-size:20px;font-weight:900;margin:0}
+.scx .panel .sub{color:#ffd447;font-weight:800;font-size:13px;margin:2px 0 10px}
+.scx .dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.scx .dx{position:relative;background:#1c2250;border:1px solid #30397a;border-radius:12px;text-align:center;padding:4px 2px 6px;font-size:12px;cursor:pointer}
+.scx .dx.s{border-color:#ffd447;background:#2c2854}.scx .dx.s .nm{color:#ffd447}
+.scx .dx .star{position:absolute;right:6px;top:2px;color:#ffd447;font-size:18px}
+.scx .dx .nm,.scx .gc .nm{font-weight:900;overflow-wrap:anywhere}.scx .dx .rc{color:#8c93c4}
+.scx .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.scx .gc{position:relative;background:linear-gradient(#2a2a60,#18193e);border:1.5px solid #ffd447aa;border-radius:14px;text-align:center;padding:6px 4px 8px}
+.scx .gc .n{font-size:24px;font-weight:900;color:#ffd447;line-height:1.1}.scx .gc small{display:block;color:#8c93c4;font-size:11px}
+.scx .gc .p{color:#ff4fd8}
+.scx .gc .x{position:absolute;right:4px;top:2px;background:none;border:0;color:#8c93c4;cursor:pointer;font-size:14px}
+.scx .gc .x:hover{color:#ff6b6b}
+.scx .empty{color:#8c93c4;font-size:14px}
+.scx .zt{padding:8px 10px 2px;color:#ffd447;font-weight:900;font-size:13px}
+.scx .zg{padding:6px 10px 0;color:#8c93c4;font-size:11px;font-weight:900;text-transform:uppercase}
+.scx .pick .zm{display:flex;justify-content:space-between}
+.scx .pick .zm .pc{margin-left:auto;color:#3be3ff;font-weight:900;font-size:12px}
+.scx .pick .zm .lv{color:#8c93c4;font-size:12px}
+.scx .pick hr{border:0;border-top:1px solid #34408a;margin:6px 0}
+.scx .pk{margin-top:10px;background:#10143a;border:1px solid #34408a;border-radius:12px;padding:8px}
+.scx .pkt{color:#ffd447;font-weight:900;font-size:13px;margin:2px 2px 8px}
+.scx .pkf{display:flex;gap:8px}
+.scx .pkf input,.scx .pkf select{font:inherit;font-size:13px;background:#1e2450;color:#e9ecff;border:1px solid #34408a;border-radius:6px;padding:6px 8px;min-height:34px}
+.scx .pkf input{flex:1}.scx .pkf select{flex:none;max-width:45%}
+.scx .pkl{margin-top:8px;max-height:340px;overflow:auto;background:#141a4a;border:1px solid #34408a;border-radius:6px}
+.scx .pkr{display:flex;gap:10px;align-items:baseline;width:100%;background:none;border:0;color:#e9ecff;padding:5px 8px;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.scx .pkr:hover{background:#232a60}.scx .pkr.sel{background:#0a64c8}
+.scx .pkr .n{color:#c8cde8;font-variant-numeric:tabular-nums;flex:none}.scx .pkr .cur{color:#ffd447;font-weight:800}
+.scx .pkr .rc{color:#c8cde8}.scx .pkr .st{color:#ffd447}.scx .pkr .pc{margin-left:auto;color:#3be3ff;font-weight:900}
+.scx .pkr.sel .cur,.scx .pkr.sel .rc,.scx .pkr.sel .n{color:#fff}
+.scx .pkb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.scx .pkb button{flex:1 1 auto;font:inherit;font-size:12px;font-weight:700;background:#fff;color:#141a40;border:1px solid #9aa0c8;border-radius:4px;padding:7px 10px;cursor:pointer;white-space:normal}
+.scx .shl{display:flex;flex-direction:column;gap:6px}
+.scx .shr{display:flex;align-items:center;gap:10px;background:linear-gradient(#2a2a60,#18193e);border:1.5px solid #ffd447aa;border-radius:12px;padding:4px 10px;cursor:pointer}
+.scx .shr:hover{border-color:#ffd447}
+.scx .shr .n{color:#c8cde8;font-variant-numeric:tabular-nums}.scx .shr b{color:#ffd447}.scx .shr .stx{color:#ffd447;font-weight:900}
+.scx .shi{flex:1}.scx .shd{color:#8c93c4;font-size:12px}
+.scx .shr .tag{flex:none;background:#47e38a22;color:#47e38a;border:1px solid #47e38a88;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
+.scx .dxt button{min-height:34px;padding:5px 12px}
+.scx .pkb button:hover{border-color:#0a64c8}
+.scx .pm{display:flex;justify-content:center;gap:6px;margin-top:4px}
+.scx .pm button{font:inherit;font-size:13px;font-weight:900;min-width:40px;min-height:30px;border-radius:999px;border:1px solid #ff4fd888;background:#2a1f4a;color:#ff4fd8;cursor:pointer}
+.scx .pm button:hover{background:#ff4fd8;color:#1a0f2a}
+.scx .pm.c button{border-color:#3be3ff88;background:#14304a;color:#3be3ff}.scx .pm.c button:hover{background:#3be3ff;color:#00222c}.scx .pm.c button:disabled{background:#14304a;color:#3be3ff}.scx .pm button:disabled{opacity:.35;cursor:default;background:#2a1f4a;color:#ff4fd8}
+.scx .bar{position:relative;height:20px;margin:6px 0 6px;background:#10143a;border:1px solid #34408a;border-radius:10px;overflow:hidden}
+.scx .bar .bf{position:absolute;left:0;top:0;bottom:0;opacity:.55;transition:width .4s}
+.scx .bar span{position:relative;display:block;text-align:center;font-size:11px;font-weight:800;line-height:18px;color:#e9ecff}
+.scx .lk{color:#c8cde8;font-size:12px;margin:-4px 0 10px}.scx .lk b{color:#ffd447}
+.scx .hl{display:flex;flex-direction:column;gap:2px}
+.scx .hr{display:flex;align-items:center;gap:8px;font-size:13px;padding:2px 6px;border-radius:8px}
+.scx .hr:nth-child(odd){background:#1c2250}.scx .hr.s{background:#4a3a14;color:#ffe9a8}
+.scx .hr .n{color:#8c93c4;font-variant-numeric:tabular-nums}.scx .hr .stx{color:#ffd447;font-weight:900}
+.scx .hr .lv{margin-left:auto;color:#8c93c4}.scx .hr .tm{color:#8c93c4;font-variant-numeric:tabular-nums;width:62px;text-align:right}
+.scx .setl{display:flex;flex-direction:column;gap:10px;font-size:13px}
+.scx .setl label{display:flex;flex-direction:column;gap:4px;font-weight:800}
+.scx .setl label.ck{flex-direction:row;align-items:center;gap:8px;font-weight:700}
+.scx .setl select{font:inherit;background:#1e2450;color:#e9ecff;border:1px solid #34408a;border-radius:6px;padding:6px 8px}.scx .pkb button:disabled{opacity:.5;cursor:default}`;
+
+function useCss() {
+  useEffect(() => {
+    if (document.getElementById('scx-css')) return;
+    const s = document.createElement('style');
+    s.id = 'scx-css';
+    s.textContent = CSS + GUIDE_CSS;
+    document.head.appendChild(s);
+  }, []);
+}
+
+const fmtDate = (iso) => {
+  try { const d = new Date(iso); return `${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`; } catch { return ''; }
+};
+
+/** La fenêtre du compteur, dans la carte « lieu » de souldew. */
+export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, team = null, badges = null }) {
+  useCss();
+  const [, tick] = useState(0);
+  const [mini, setMini] = useState(false);
+  const [open, setOpen] = useState(''); // '' | 'pick' | 'dex' | 'gal'
+  const [, clock] = useState(0);
+  useEffect(() => {
+    if (!counter) return undefined;
+    const f = () => tick((v) => v + 1);
+    counter.listeners.add(f);
+    const id = setInterval(() => { if (counter.hit) clock((v) => v + 1); }, 1000); // (l'alerte s'efface toute seule)
+    return () => { counter.listeners.delete(f); clearInterval(id); };
+  }, [counter]);
+  useEffect(() => { counter?.noteParty(team); }, [team]);
+  if (!counter) return null;
+  const d = counter.d;
+  const sp = d.chasse;
+  const name = (s) => d.noms?.[s] || speciesName(s, 'fr') || `#${s}`;
+  const hit = counter.hit && Date.now() - counter.hit.at < 9000 ? counter.hit : null;
+  const flash = counter.hit && Date.now() - counter.hit.at < 2400;
+  const tog = (k) => setOpen(open === k ? '' : k);
+
+  const t = sp ? (d.temps[sp] || 0) / 1000 : 0, h = t / 3600, chain = sp ? d.dep[sp] || 0 : 0;
+  const vit = h > 0.01 ? chain / h : 0;
+  const est = vit > 0 ? `≈ ${Math.max(1, Math.round((d.taux || 512) / vit))} h` : '—';
+  const ph = sp ? counter.phasesOf(sp) : 0;
+  const zone = zoneMons(here, rom);
+  const L = d.shinies.map((s, i) => ({ ...s, i })).reverse();
+  const moy = L.length ? Math.round(L.reduce((a, s) => a + s.n, 0) / L.length) : 0;
+
+  const banTxt = hit && (hit.phase ? `✦ PHASE ! ${name(hit.species)} shiny (chasse : ${name(hit.chasse)}) ✦`
+    : `✦ SHINY ! ${name(hit.species)} après ${hit.n} rencontre(s) ✦`);
+
+  return html`<div class=${`scx${flash ? ' flash' : ''}${mini ? ' mini' : ''}`} aria-live="polite">
+    <div class="wtitle"><span>Compteur Shiny</span><span>intégré à Souldew</span></div>
+    <div class="head">
+      <div class="ava" style=${sp ? '' : 'opacity:.25'}>${sp ? html`<${Sprite} id=${sp} shiny=${counter.shinyOf(sp) > 0} size=${mini ? 78 : 110} gen=${gen} />` : null}</div>
+      <div>
+        <div class="hn">${sp ? name(sp) : 'Aucune chasse'}</div>
+        ${mini ? html`<div class="mininb">${chain}</div>` : html`
+          <div class="hs">${sp ? (d.verrou ? 'Chasse en cours' : 'Chasse détectée automatiquement') : 'Le compteur devine votre chasse après 3 rencontres identiques'}</div>
+          <div class="ht">Total : ${d.total} rencontres · ${d.shinies.length} shiny</div>
+          <div class="st">Surveillance active — Souldew</div>`}
+      </div>
+    </div>
+    ${!mini && html`
+      ${hit && html`<div class="ban" onClick=${() => { counter.hit = null; tick((v) => v + 1); }}>${banTxt}</div>`}
+      <div class="cards">
+        <div class="cd"><i style="background:#3be3ff"></i><small>RENCONTRES</small><b style="color:#3be3ff">${sp ? d.esp[sp] || 0 : 0}</b>
+          ${sp && html`<div class="pm c"><button title="Enlever une rencontre" disabled=${!(d.esp[sp] > 0)} onClick=${() => counter.adjust(-1, 'renc')}>−1</button><button title="Ajouter une rencontre" onClick=${() => counter.adjust(1, 'renc')}>+1</button></div>`}</div>
+        <div class="cd"><i style="background:#ff4fd8"></i><small>CHAÎNE</small><b style="color:#ff4fd8">${chain}</b>
+          ${sp && html`<div class="pm"><button title="Baisser la chaîne" disabled=${!chain} onClick=${() => counter.adjust(-1, 'chaine')}>−1</button><button title="Monter la chaîne" onClick=${() => counter.adjust(1, 'chaine')}>+1</button></div>`}</div>
+        <div class="cd c" title="Ouvrir Mes shinies" onClick=${() => tog('gal')}><i style="background:#ffd447"></i><small>SHINY TROUVÉS</small><b style="color:#ffd447">${sp ? counter.shinyOf(sp) : 0}</b></div>
+      </div>
+      <div class="odds">Chance shiny : 1 sur ${d.taux || 512}</div>
+      ${sp && html`<div class="bar" title="Chance d'avoir déjà eu au moins un shiny avec cette chaîne">
+        <div class="bf" style=${`width:${Math.min(100, counter.odds(chain) * 100).toFixed(1)}%;background:${chain > 2 * (d.taux || 512) ? '#ff4fd8' : chain > (d.taux || 512) ? '#ffaa28' : '#3be3ff'}`}></div>
+        <span>${(counter.odds(chain) * 100).toFixed(1).replace('.', ',')} % de chances de l'avoir déjà eu${chain > (d.taux || 512) ? ` · ${(chain / (d.taux || 512)).toFixed(1).replace('.', ',')}× le taux, courage !` : ''}</span></div>`}
+      <div class="stats"><span>Temps ${Math.floor(t / 3600)}h${String(Math.floor(t / 60) % 60).padStart(2, '0')} · ${Math.round(vit)} renc./h · shiny estimé ${est} · session ${counter.session}</span>
+        <span class="ph">${ph ? `Phases : ${ph}` : ''}</span></div>`}
+    <div class="btns">
+      ${!mini && html`
+        <button class=${open === 'pick' ? 'on' : ''} onClick=${() => tog('pick')}>Choisir</button>
+        <button class=${open === 'dex' ? 'on' : ''} onClick=${() => tog('dex')}>Pokédex</button>
+        <button class=${open === 'gal' ? 'on' : ''} onClick=${() => tog('gal')}>Mes shinies</button>
+        <button class=${open === 'hist' ? 'on' : ''} onClick=${() => tog('hist')}>Historique</button>
+        <button class=${open === 'guide' ? 'on' : ''} onClick=${() => tog('guide')}>Guide</button>
+        <button class=${d.muet ? 'on' : ''} onClick=${() => counter.toggle('muet')}>${d.muet ? 'Son coupé' : 'Son'}</button>
+        <button class=${d.nospoil ? 'on' : ''} title="L'alerte shiny arrive 8 s après le début du combat" onClick=${() => counter.toggle('nospoil')}>${d.nospoil ? 'No spoil : oui' : 'No spoil'}</button>`}
+      ${!mini && html`<button class=${open === 'set' ? 'on' : ''} title="Réglages" onClick=${() => tog('set')}>⚙</button>`}
+      <button onClick=${() => { setMini(!mini); setOpen(''); }}>${mini ? 'Agrandir' : 'Mini'}</button>
+    </div>
+    ${!mini && open === 'pick' && html`<${PickList} counter=${counter} gen=${gen} zone=${zone} name=${name} onDone=${() => setOpen('')} />`}
+    ${!mini && open === 'dex' && html`<${DexPanel} counter=${counter} gen=${gen} name=${name} onDone=${() => setOpen('')} />`}
+    ${!mini && open === 'guide' && html`<${GuidePanel} counter=${counter} badges=${badges} place=${here?.name || ''} team=${team} rom=${rom} />`}
+    ${!mini && open === 'hist' && html`<div class="panel">
+      <h3>Historique</h3>
+      <div class="sub">Les dernières rencontres comptées (les combats de dresseurs ne comptent pas)</div>
+      ${(d.hist || []).length ? html`<div class="hl">${[...d.hist].reverse().map((h, i) => html`<div key=${i} class=${`hr${h.sh ? ' s' : ''}`}>
+          <${Sprite} id=${h.sp} shiny=${!!h.sh} size=${32} gen=${gen} /><span class="n">${num4(h.sp)}</span><b>${name(h.sp)}</b>${h.sh ? html`<span class="stx">★ SHINY</span>` : ''}
+          <span class="lv">${h.main ? 'ajouté à la main' : h.lvl ? `niv. ${h.lvl}` : ''}</span><span class="tm">${new Date(h.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>`)}</div>`
+        : html`<div class="empty">Aucune rencontre depuis l'ajout de l'historique.</div>`}
+    </div>`}
+    ${!mini && open === 'set' && html`<div class="panel">
+      <h3>Réglages</h3>
+      <div class="sub">Tout reste automatique : ces réglages changent seulement l'affichage et les alertes.</div>
+      <div class="setl">
+        <label>Chance shiny de ton jeu
+          <select value=${String(d.taux || 512)} onChange=${(e) => counter.setRate(Number(e.currentTarget.value))}>
+            ${[[171, '1 sur 171 (Boundless + Charme Chroma)'], [512, '1 sur 512 (Boundless sans charme)'], [4096, '1 sur 4096 (Gen 6+)'], [8192, '1 sur 8192 (Gen 2–5)']].map(([v, l]) => html`<option value=${String(v)}>${l}</option>`)}
+          </select></label>
+        <label class="ck"><input type="checkbox" checked=${!d.nonotif} onChange=${() => counter.toggle('nonotif')} /> Notification Windows quand un shiny sort</label>
+        <div class="btns" style="margin-top:4px">
+          <button onClick=${() => counter.exportFile()}>💾 Sauvegarder mes chiffres</button>
+          <button onClick=${() => counter.importFile((ok) => alert(ok ? 'Chiffres restaurés.' : 'Ce fichier n\'est pas une sauvegarde du compteur.'))}>📂 Restaurer</button>
+        </div>
+        <div class="empty" style="font-size:12px">La sauvegarde est un petit fichier .json : garde-le avant une mise à jour de Souldew ou pour changer de PC.</div>
+      </div>
+    </div>`}
+    ${!mini && open === 'gal' && html`<div class="panel">
+      <h3>Mes shinies</h3>
+      <div class="sub">${L.length ? `${L.length} trouvé${L.length > 1 ? 's' : ''} · moyenne ${moy} rencontres` : 'Aucun pour l\'instant — bonne chasse !'}</div>
+      ${L.length > 1 && html`<div class="lk">🍀 plus rapide : <b>${Math.min(...L.map((s) => s.n))}</b> · 🐢 plus long : <b>${Math.max(...L.map((s) => s.n))}</b> · ${moy < (d.taux || 512) ? 'plus chanceux que la moyenne !' : 'moins chanceux que la moyenne'}</div>`}
+      <div class="gal">${L.map((s) => html`<div key=${s.i} class="gc">
+        <button class="x" title="Supprimer (faux shiny)" onClick=${() => { if (confirm(`Supprimer ${name(s.sp)} de Mes shinies ?`)) counter.removeShiny(s.i); }}>✕</button>
+        <${Sprite} id=${s.sp} shiny=${true} size=${88} gen=${gen} />
+        <div class="nm">${name(s.sp)}</div><div class="n">${s.n}</div>
+        ${s.chasse && s.chasse !== s.sp ? html`<small class="p">PHASE · chasse ${name(s.chasse)}</small>` : html`<small>RENCONTRES</small>`}
+        <small>${fmtDate(s.date)}${s.lvl ? ` · niv. ${s.lvl}` : ''}</small></div>`)}</div>
+    </div>`}
+  </div>`;
+}
+
+const DEX_MAX = 1025;
+const GENS = [[1, 151], [152, 251], [252, 386], [387, 493], [494, 649], [650, 721], [722, 809], [810, 905], [906, 1025]];
+const ALL = Array.from({ length: DEX_MAX }, (_, i) => i + 1);
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const num4 = (id) => (id > FAKEMON ? '#—' : `#${String(id).padStart(4, '0')}`);
+
+/** « Choisir mon Pokémon à chasser » : tous les Pokémon, une recherche, un filtre ; on clique, on chasse. */
+function PickList({ counter, gen, zone, name, onDone }) {
+  const d = counter.d;
+  const sp = d.chasse;
+  const [q, setQ] = useState('');
+  const [f, setF] = useState(zone?.groups?.length ? 'zone' : 'all');
+  const [sel, setSel] = useState(sp || 0);
+  const pct = new Map();
+  for (const g of zone?.groups || []) for (const x of g.mons) pct.set(x.id, Math.max(pct.get(x.id) || 0, x.p));
+  const met = Object.keys(d.esp).map(Number);
+  let ids = f === 'zone' ? [...pct.keys()].sort((a, b) => pct.get(b) - pct.get(a))
+    : f === 'met' ? met.sort((a, b) => a - b)
+    : f.startsWith('g') ? ALL.slice(GENS[+f.slice(1)][0] - 1, GENS[+f.slice(1)][1])
+    : [...ALL, ...met.filter((x) => x > DEX_MAX)];
+  const nq = norm(q).trim();
+  if (nq) ids = ids.filter((id) => norm(name(id)).includes(nq) || String(id) === nq.replace(/^#?0*/, '') || norm(speciesName(id, 'fr')).includes(nq));
+  const shown = ids.slice(0, 400);
+  const hunt = (id) => { counter.choose(id); onDone(); };
+  return html`<div class="pk">
+    <div class="pkt">Cliquez sur le Pokémon que vous chassez :</div>
+    <div class="pkf">
+      <input type="search" placeholder="Rechercher (nom ou n°)…" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
+      <select value=${f} onChange=${(e) => setF(e.currentTarget.value)}>
+        <option value="all">Toutes</option>
+        ${zone && html`<option value="zone">Cette zone${zone.place ? ` (${zone.place})` : ''}</option>`}
+        <option value="met">Déjà rencontrés</option>
+        ${GENS.map((_, i) => html`<option value=${`g${i}`}>Génération ${i + 1}</option>`)}
+      </select>
+    </div>
+    <div class="pkl">
+      ${shown.length ? shown.map((id) => html`<button key=${id} class=${`pkr${id === sel ? ' sel' : ''}`} onClick=${() => setSel(id)} onDblClick=${() => hunt(id)}>
+          <span class="n">${num4(id)}</span><span class="nm">${name(id)}</span>
+          ${id === sp && html`<span class="cur">➞ chasse en cours</span>`}
+          ${d.esp[id] ? html`<span class="rc">· ${d.esp[id]} renc.</span>` : ''}
+          ${counter.shinyOf(id) ? html`<span class="st">★</span>` : ''}
+          ${pct.has(id) && html`<span class="pc">${pct.get(id)} %</span>`}</button>`)
+        : html`<div class="empty" style="padding:10px">${f === 'zone' ? 'Pas de Pokémon sauvage dans cette zone.' : 'Aucun Pokémon trouvé.'}</div>`}
+      ${ids.length > shown.length && html`<div class="empty" style="padding:8px 10px">… ${ids.length - shown.length} autres : tapez un nom pour les trouver.</div>`}
+    </div>
+    <div class="pkb">
+      <button disabled=${!sel} onClick=${() => hunt(sel)}>Chasser ce Pokémon</button>
+      <button disabled=${!sel} onClick=${() => { const t = prompt(`Nom pour ${speciesName(sel, 'fr') || num4(sel)} (vide = nom du jeu) :`, d.noms?.[sel] || ''); if (t !== null) counter.rename(sel, t); }}>Nommer…</button>
+      <button onClick=${() => hunt(0)}>Mode automatique</button>
+    </div>
+  </div>`;
+}
+
+/** Le Pokédex : tous les Pokémon, une étoile pour ceux déjà eus en shiny ; un clic pour les chasser. Onglet « Mes shinies ★ » :
+ * la liste de ceux que j'ai, avec leur numéro, combien, en combien de rencontres, quand, et s'ils sont dans ma partie. */
+function DexPanel({ counter, gen, name, onDone }) {
+  const d = counter.d;
+  const [q, setQ] = useState('');
+  const [tab, setTab] = useState('all');
+  const pos = d.possede || {};
+  const has = (id) => counter.shinyOf(id) > 0 || !!pos[id];
+  const met = Object.keys(d.esp).map(Number);
+  const extra = [...new Set([...met, ...d.shinies.map((s) => s.sp), ...Object.keys(pos).map(Number)])].filter((x) => x > DEX_MAX);
+  let ids = [...ALL, ...extra];
+  const owned = ids.filter(has);
+  if (tab === 'shiny') ids = owned;
+  if (tab === 'met') ids = ids.filter((id) => d.esp[id]);
+  const nq = norm(q).trim();
+  if (nq) ids = ids.filter((id) => norm(name(id)).includes(nq) || String(id) === nq.replace(/^#?0*/, ''));
+  const shown = ids.slice(0, tab === 'shiny' ? 2000 : 120);
+  const tabBtn = (k, label) => html`<button class=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${label}</button>`;
+  const rowOf = (id) => {
+    const list = d.shinies.filter((s) => s.sp === id);
+    const last = list[list.length - 1];
+    const moy = list.length ? Math.round(list.reduce((a, s) => a + s.n, 0) / list.length) : 0;
+    return html`<div key=${id} class="shr" title="Chasser ce Pokémon" onClick=${() => { counter.choose(id); onDone(); }}>
+      <${Sprite} id=${id} shiny=${true} size=${48} gen=${gen} />
+      <div class="shi"><div><span class="n">${num4(id)}</span> <b>${name(id)}</b> <span class="stx">★${list.length > 1 ? ` ×${list.length}` : ''}</span></div>
+        <div class="shd">${list.length ? `${list.length > 1 ? `moyenne ${moy}` : `${last.n}`} rencontre${(list.length > 1 ? moy : last.n) > 1 ? 's' : ''} · ${fmtDate(last.date)}${last.lvl ? ` · niv. ${last.lvl}` : ''}` : 'trouvé avant le compteur'}</div></div>
+      ${pos[id] && html`<span class="tag">dans ma partie</span>`}</div>`;
+  };
+  return html`<div class="panel">
+    <h3>Pokédex</h3>
+    <div class="sub">★ ${owned.length} shiny obtenu${owned.length > 1 ? 's' : ''} sur ${DEX_MAX} · étoile = déjà eu en shiny</div>
+    <div class="btns dxt" style="margin:0 0 8px">${tabBtn('all', 'Tous')}${tabBtn('shiny', `★ Mes shinies (${owned.length})`)}${tabBtn('met', 'Rencontrés')}</div>
+    <div class="pkf" style="padding:0 0 10px">
+      <input type="search" placeholder="Rechercher (nom ou n°)…" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
+    </div>
+    ${tab === 'shiny'
+      ? (shown.length ? html`<div class="shl">${shown.map(rowOf)}</div>` : html`<div class="empty">Pas encore de shiny${nq ? ' pour cette recherche' : ''} — bonne chasse !</div>`)
+      : html`<div class="dex">${shown.map((id) => {
+        const s = has(id);
+        return html`<div key=${id} class=${`dx${s ? ' s' : ''}`} title="Chasser ce Pokémon" onClick=${() => { counter.choose(id); onDone(); }}>
+          ${s && html`<span class="star">★</span>`}<${Sprite} id=${id} shiny=${s} size=${64} gen=${gen} />
+          <div class="nm">${name(id)}</div><div class="rc">${num4(id)}${d.esp[id] ? ` · ${d.esp[id]} renc.` : ''}</div></div>`;
+      })}</div>`}
+    ${ids.length > shown.length && html`<div class="empty" style="padding-top:8px">… ${ids.length - shown.length} autres : tapez un nom pour les trouver.</div>`}
+  </div>`;
+}
+
+/** Petit carillon (sans fichier son). */
+export function chime() {
+  try {
+    const ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+    [1319, 1568, 2093, 2637].forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * 0.11;
+      o.frequency.value = f; o.type = 'sine';
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.55);
+    });
+    setTimeout(() => ac.close(), 1500);
+  } catch { /* audio bloqué */ }
+}
+
+/** La bannière « SHINY ! » par-dessus le jeu, quelques secondes (en plus de celle de la fenêtre). */
+export function ShinyToast({ hit, onDone }) {
+  useEffect(() => { const id = setTimeout(() => onDone?.(), 9000); return () => clearTimeout(id); }, [hit?.at]);
+  if (!hit) return null;
+  const txt = hit.phase ? `PHASE ! ${speciesName(hit.species)} shiny (chasse : ${speciesName(hit.chasse)})`
+    : `SHINY ! ${speciesName(hit.species)} après ${hit.n} rencontre${hit.n > 1 ? 's' : ''}`;
+  return html`<div role="alert" onClick=${() => onDone?.()} style=${`position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;cursor:pointer;
+      background:linear-gradient(#ffde6e,#ffaa28);color:#281800;font-weight:900;font-size:18px;padding:12px 22px;border-radius:14px;
+      box-shadow:0 0 30px rgba(255,212,71,.8);display:flex;align-items:center;gap:10px;font-family:Nunito,"Segoe UI",system-ui,sans-serif`}>
+    <${Sprite} id=${hit.species} shiny=${true} size=${48} gen=${hit.gen || 5} /> ✦ ${txt} ✦</div>`;
+}

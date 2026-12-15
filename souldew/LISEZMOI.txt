@@ -1,0 +1,28 @@
+COMPTEUR SHINY POUR SOULDEW
+===========================
+
+Un compteur de shiny integre a Souldew : il compte tout seul les rencontres
+sauvages, la chaine, les shinies trouves, avec alerte, Pokedex, historique et
+liste des Pokemon de la zone.
+
+INSTALLATION
+1. Installe Souldew 3.3.2 (https://github.com/souldewapp/souldew/releases)
+   si ce n'est pas deja fait, et lance-le une fois.
+2. Ferme Souldew completement (clic droit sur son icone pres de l'horloge > Quitter).
+3. Extrais ce dossier (clic droit sur le zip > Extraire tout), puis
+   double-clique sur INSTALLER.bat.
+4. Relance Souldew et ton jeu : le compteur apparait a cote du jeu,
+   dans la carte du lieu.
+
+A SAVOIR
+- Une mise a jour de Souldew efface le compteur : relance INSTALLER.bat
+  (seulement si la nouvelle version de Souldew est compatible).
+  Avant une mise a jour, sauvegarde tes chiffres : bouton reglages, puis
+  "Sauvegarder mes chiffres".
+- DESINSTALLER.bat remet Souldew exactement comme avant.
+- Le taux par defaut est 1/171 (Boundless + Charme Chroma) ; il se change
+  dans les reglages du compteur.
+- Les jeux (ROM) ne sont pas fournis.
+
+Souldew est un logiciel libre (licence GPL-3.0). Ces fichiers sont une
+modification de Souldew et suivent la meme licence.
