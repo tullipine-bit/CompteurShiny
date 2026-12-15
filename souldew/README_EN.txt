@@ -7,6 +7,9 @@ the shinies found, with alerts, Pokedex, history, adventure guide (Unova + Johto
 and the list of the Pokemon of your area.
 ENGLISH: click "EN" at the top of the counter (or Settings > English).
 
+NEW (v1.4): the Guide tells the whole BB2 story with sub-steps
+(1.1, 1.2...) and a "whole story" button (Unova + Johto).
+
 NEW (v1.3)
 - The Guide follows Boundless Black 2's own Johto story (Gym order,
   Team Flare, Lance, Red), with each opponent's ace level.

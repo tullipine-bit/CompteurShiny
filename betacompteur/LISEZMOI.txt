@@ -1,5 +1,8 @@
-COMPTEUR SHINY v1.3 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
+COMPTEUR SHINY v1.4 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
 ==================================================================================
+
+NOUVEAU (v1.4) : le Guide raconte toute l'histoire de BB2 avec des
+sous-etapes (1.1, 1.2...) et un bouton "Toute l'histoire" (Unys + Johto).
 
 NOUVEAU (v1.3) : le Guide suit l'histoire de Johto de Boundless Black 2
 (Olivine, Cianwood, Ecruteak... jusqu'a Lance et Red), avec le niveau de

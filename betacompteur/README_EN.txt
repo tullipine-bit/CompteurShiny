@@ -1,5 +1,8 @@
-SHINY COUNTER v1.3 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
+SHINY COUNTER v1.4 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
 ==================================================================================
+
+NEW (v1.4): the Guide tells the whole BB2 story with sub-steps
+(1.1, 1.2...) and a "whole story" button (Unova + Johto).
 
 NEW (v1.3): the Guide follows Boundless Black 2's own Johto story
 (Olivine, Cianwood, Ecruteak... up to Lance and Red), with each

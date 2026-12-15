@@ -1606,7 +1606,9 @@ static ULONGLONG g_sv_mtime;
 static HWND g_guide;
 static RECT g_g_btn;                          /* « Choisir ma sauvegarde » */
 static int g_g_hover;
-static int g_g_scroll, g_g_max;   /* le guide défile à la molette quand les étapes dépassent */
+static int g_g_scroll, g_g_max;
+static int g_g_tout;          /* « Toute l'histoire » ouverte */
+static RECT g_g_tout_btn;   /* le guide défile à la molette quand les étapes dépassent */
 
 static uint16_t sv_crc16(const uint8_t *d, int n) {
     uint16_t c = 0xFFFF;
@@ -1722,6 +1724,54 @@ static int texte_h(HDC dc, HFONT f, const wchar_t *s, int w) {   /* hauteur d'un
     return r.bottom;
 }
 
+/* Les sous-étapes d'une étape (« n.1 », « n.2 »…) : dessinées si `draw`, renvoie leur hauteur. */
+static int subs_peindre(HDC dc, int x, int y, int w, const Etape *e, int n, int fait, int draw) {
+    int hh = 0; wchar_t lb[16];
+    for (int k = 0; k < e->ns && k < 6; k++) {
+        const wchar_t *t = T(e->sub[k], e->sub_en[k]);
+        if (!t) continue;
+        int th = texte_h(dc, f_etat, t, w - S(34));
+        if (draw) {
+            if (fait) wcscpy(lb, L"✓"); else swprintf(lb, 16, L"%d.%d", n, k + 1);
+            texte(dc, f_etat, fait ? C_GREEN : C_CYAN, x, y + hh, S(32), S(16), lb, DT_SINGLELINE);
+            texte(dc, f_etat, fait ? RGB(110, 116, 160) : RGB(200, 205, 232), x + S(34), y + hh, w - S(34), th + S(2), t, DT_WORDBREAK);
+        }
+        hh += th + S(3);
+    }
+    return hh;
+}
+/* La frise des étapes d'un segment (badge) : renvoie le nouveau y. Les sous-étapes sont sous chaque étape, sauf
+   sous l'étape en cours (déjà détaillée dans « À faire maintenant ») quand `sauf_cur`. */
+static int etapes_peindre(GpGraphics *g, HDC dc, int p, int y, int w, int seg, int sauf_cur) {
+    const Segment *S_ = &HISTOIRE[seg];
+    int jo = S_->johto; wchar_t buf[300];
+    for (int i = 0; i < S_->n; i++) {
+        const Etape *e = &S_->e[i];
+        int fait = seg < g_gseg || (seg == g_gseg && i < g_gstep), cur = seg == g_gseg && i == g_gstep;
+        int d = S(20);
+        int txh = texte_h(dc, f_info, T(e->txt, e->en), w - S(34));
+        int sh = (cur && sauf_cur) ? 0 : subs_peindre(dc, 0, 0, w - S(30), e, i + 1, fait, 0);
+        int lh = txh + S(18) + (sh ? sh + S(4) : 0);
+        if (i < S_->n - 1) {
+            GpPen *ln; GdipCreatePen1(ARGB(255, RGB(48, 57, 122)), (float)S(2), 2, &ln);
+            GdipDrawLineI(g, ln, p + d / 2, y + d, p + d / 2, y + lh + S(4)); GdipDeletePen(ln);
+        }
+        gp_rrect(g, p, y, d, d, d / 2, ARGB(255, fait ? C_GREEN : cur ? C_CYAN : RGB(28, 34, 80)),
+                 ARGB(255, fait ? C_GREEN : cur ? C_CYAN : RGB(74, 83, 144)), 1.5f);
+        if (fait) wcscpy(buf, L"✓"); else swprintf(buf, 300, L"%d", i + 1);
+        texte(dc, f_carte_lbl, fait || cur ? RGB(10, 20, 30) : C_MUTED, p, y + S(3), d, S(14), buf, DT_SINGLELINE | DT_CENTER);
+        COLORREF ct = fait ? RGB(110, 116, 160) : cur ? C_CYAN : RGB(200, 205, 232);
+        if (jo) swprintf(buf, 300, L"%ls · %ls%ls", e->ou, boss_txt(e->boss), e->opt ? T(L"  (facultatif)", L"  (optional)") : L"");
+        else swprintf(buf, 300, L"%ls%ls", e->at[0], e->opt ? T(L"  (facultatif)", L"  (optional)") : L"");
+        texte(dc, f_etat, ct, p + S(30), y + S(1), w - S(34), S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
+        texte(dc, f_info, fait ? RGB(110, 116, 160) : cur ? C_TEXT : RGB(200, 205, 232), p + S(30), y + S(17), w - S(34), txh + S(2),
+              T(e->txt, e->en), DT_WORDBREAK);
+        if (sh) subs_peindre(dc, p + S(30), y + S(17) + txh + S(4), w - S(30), e, i + 1, fait, 1);
+        y += lh + S(6);
+    }
+    return y;
+}
+
 static void guide_peindre(HWND h) {
     PAINTSTRUCT ps;
     HDC wdc = BeginPaint(h, &ps);
@@ -1807,7 +1857,8 @@ static void guide_peindre(HWND h) {
         const Etape *e = &S_->e[g_gstep];
         int tw = w - S(24);
         int th = texte_h(dc, f_btn, T(e->txt, e->en), tw);
-        int nh = S(74) + th;
+        int ssh = subs_peindre(dc, 0, 0, tw, e, g_gstep + 1, 0, 0);
+        int nh = S(74) + th + (ssh ? ssh + S(10) : 0);
         gp_rrect_grad(g, p, y, w, nh, S(12), ARGB(255, RGB(23, 58, 88)), ARGB(255, RGB(18, 42, 68)));
         gp_rrect(g, p, y, w, nh, S(12), 0, ARGB(110, C_CYAN), 1.0f);
         texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), tw, S(14), T(L"À FAIRE MAINTENANT", L"DO THIS NOW"), DT_SINGLELINE);
@@ -1818,6 +1869,11 @@ static void guide_peindre(HWND h) {
         gp_rrect(g, p + S(12), y + S(28), sz.cx + S(18), S(20), S(10), ARGB(40, C_CYAN), 0, 0);
         texte(dc, f_etat, C_CYAN, p + S(21), y + S(30), sz.cx + S(4), S(16), buf, DT_SINGLELINE);
         texte(dc, f_btn, C_TEXT, p + S(12), y + S(54), tw, th + S(4), T(e->txt, e->en), DT_WORDBREAK);
+        if (ssh) {
+            GpPen *sp; GdipCreatePen1(ARGB(50, C_CYAN), 1.0f, 2, &sp);
+            GdipDrawLineI(g, sp, p + S(12), y + S(58) + th, p + S(12) + tw, y + S(58) + th); GdipDeletePen(sp);
+            subs_peindre(dc, p + S(12), y + S(64) + th, tw, e, g_gstep + 1, 0, 1);
+        }
         int by = y + nh - S(12), bw = w - S(24);
         gp_rrect(g, p + S(12), by, bw, S(4), S(2), ARGB(30, RGB(255, 255, 255)), 0, 0);
         if (g_gstep) gp_rrect(g, p + S(12), by, bw * g_gstep / S_->n, S(4), S(2), ARGB(255, C_CYAN), 0, 0);
@@ -1826,25 +1882,26 @@ static void guide_peindre(HWND h) {
         /* toutes les étapes, en frise */
         texte(dc, f_carte_lbl, C_MUTED, p, y, w, S(14), jo ? T(L"ÉTAPES DE JOHTO", L"JOHTO STEPS") : T(L"ÉTAPES JUSQU'AU BADGE", L"STEPS TO THE BADGE"), DT_SINGLELINE);
         y += S(20);
-        for (int i = 0; i < S_->n; i++) {
-            int fait = i < g_gstep, cur = i == g_gstep;
-            int d = S(20);
-            int lh = texte_h(dc, f_info, T(S_->e[i].txt, S_->e[i].en), w - S(34)) + S(18);
-            if (i < S_->n - 1) {
-                GpPen *ln; GdipCreatePen1(ARGB(255, RGB(48, 57, 122)), (float)S(2), 2, &ln);
-                GdipDrawLineI(g, ln, p + d / 2, y + d, p + d / 2, y + lh + S(4)); GdipDeletePen(ln);
+        y = etapes_peindre(g, dc, p, y, w, g_gseg < 0 ? 0 : g_gseg, 1);
+
+        /* « Toute l'histoire » : tous les badges d'Unys, la Ligue, puis Johto */
+        SetRect(&g_g_tout_btn, p, y + S(2), p + w, y + S(26));
+        gp_rrect(g, p, y + S(2), w, S(24), S(12), ARGB(255, RGB(28, 34, 80)), ARGB(255, g_g_tout ? C_CYAN : RGB(52, 64, 130)), 1.0f);
+        texte(dc, f_etat, g_g_tout ? C_CYAN : C_TEXT, p, y + S(6), w, S(16),
+              g_g_tout ? T(L"▴  Masquer toute l'histoire", L"▴  Hide the whole story") : T(L"▾  Toute l'histoire de BB2", L"▾  The whole BB2 story"),
+              DT_SINGLELINE | DT_CENTER);
+        y += S(34);
+        if (g_g_tout) {
+            for (int si = 0; si < NB_SEG; si++) {
+                const Segment *T_ = &HISTOIRE[si];
+                if (T_->johto) wcscpy(buf, T(L"JOHTO (BOUNDLESS BLACK 2)", L"JOHTO (BOUNDLESS BLACK 2)"));
+                else if (si == SEG_JOHTO - 1) swprintf(buf, 300, T(L"LIGUE POKÉMON · IRIS · NIV. MAX %d", L"POKÉMON LEAGUE · IRIS · CAP %d"), T_->cap);
+                else swprintf(buf, 300, T(L"BADGE %d · %ls (%ls) · NIV. MAX %d", L"BADGE %d · %ls (%ls) · CAP %d"), si + 1, T_->boss, type_txt(T_->type), T_->cap);
+                texte(dc, f_carte_lbl, si < g_gseg ? C_GREEN : si == g_gseg ? C_CYAN : C_GOLD, p, y, w, S(14), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
+                y += S(20);
+                y = etapes_peindre(g, dc, p, y, w, si, 0);
+                y += S(6);
             }
-            gp_rrect(g, p, y, d, d, d / 2, ARGB(255, fait ? C_GREEN : cur ? C_CYAN : RGB(28, 34, 80)),
-                     ARGB(255, fait ? C_GREEN : cur ? C_CYAN : RGB(74, 83, 144)), 1.5f);
-            if (fait) wcscpy(buf, L"✓"); else swprintf(buf, 300, L"%d", i + 1);
-            texte(dc, f_carte_lbl, fait || cur ? RGB(10, 20, 30) : C_MUTED, p, y + S(3), d, S(14), buf, DT_SINGLELINE | DT_CENTER);
-            COLORREF ct = fait ? RGB(110, 116, 160) : cur ? C_CYAN : RGB(200, 205, 232);
-            if (jo) swprintf(buf, 300, L"%ls · %ls", S_->e[i].ou, boss_txt(S_->e[i].boss));
-            else swprintf(buf, 300, L"%ls%ls", S_->e[i].at[0], S_->e[i].opt ? T(L"  (facultatif)", L"  (optional)") : L"");
-            texte(dc, f_etat, ct, p + S(30), y + S(1), w - S(34), S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-            texte(dc, f_info, fait ? RGB(110, 116, 160) : cur ? C_TEXT : RGB(200, 205, 232), p + S(30), y + S(17), w - S(34), lh,
-                  T(S_->e[i].txt, S_->e[i].en), DT_WORDBREAK);
-            y += lh + S(6);
         }
         {
             const wchar_t *pied = jo
@@ -1935,6 +1992,7 @@ static LRESULT CALLBACK GuideProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONDOWN: {
         POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         if (PtInRect(&g_g_btn, pt)) guide_choisir_save(h);
+        else if (g_sv_ok && PtInRect(&g_g_tout_btn, pt)) { g_g_tout = !g_g_tout; InvalidateRect(h, NULL, FALSE); }
         return 0;
     }
     case WM_CLOSE: DestroyWindow(h); return 0;
@@ -2410,7 +2468,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                               : T(L"Désactivé : le compteur ne démarre plus avec Windows.", L"Off: the counter no longer starts with Windows."),
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
         } else if (c == 11)
-            MessageBoxW(h, T(L"Compteur Shiny v1.3\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.3\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
+            MessageBoxW(h, T(L"Compteur Shiny v1.4\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.4\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
                         T(L"À propos", L"About"), MB_OK | MB_ICONINFORMATION);
         else if (c == 12) {
             g_en = !g_en;
