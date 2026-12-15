@@ -1,5 +1,6 @@
 COMPTEUR SHINY v1.0 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
 ==================================================================================
+Cree par tullipine-bit - (c) 2026 tullipine-bit - github.com/tullipine-bit/CompteurShiny
 
 INSTALLATION
   1. Decompressez ce dossier ou vous voulez (ex. Documents\CompteurShiny).

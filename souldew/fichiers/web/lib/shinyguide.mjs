@@ -1,3 +1,4 @@
+// Guide de l'aventure – © 2026 tullipine-bit, créé par tullipine-bit (GPL-3.0, comme souldew).
 // Guide de l'aventure (ajout) : où aller pour continuer l'histoire, d'après les badges et le lieu que souldew lit en
 // direct. L'ordre est celui de l'histoire de Pokémon Black 2 (Bulbapedia, « Walkthrough: Pokémon Black 2 and White 2 »,
 // parties 1 à 15), que Boundless Black 2 garde ; les niveaux max sont ceux de Boundless (shared/hackprofiles.mjs, la

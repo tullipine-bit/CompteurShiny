@@ -1,4 +1,5 @@
-/* Compteur Shiny — Pokémon Noir 2 / Blanc 2 (melonDS, DeSmuME)
+/* Compteur Shiny v1.0 — © 2026 tullipine-bit, créé par tullipine-bit (licence GPL-3.0)
+ * Pokémon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
  * Petit programme Windows autonome : lit la mémoire de l'émulateur (sans rien modifier),
  * compte les Pokémon sauvages, devine la chasse en cours et signale les shinies.
  */
@@ -2294,6 +2295,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         AppendMenuW(m, MF_STRING | (demarrage_actif() ? MF_CHECKED : 0), 7,
                     L"S'ouvrir tout seul avec mes jeux (Souldew, melonDS…)");
         AppendMenuW(m, MF_STRING, 4, L"Ouvrir le dossier du compteur");
+        AppendMenuW(m, MF_STRING, 11, L"À propos…");
         POINT p = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         ClientToScreen(h, &p);
         int c = TrackPopupMenu(m, TPM_RETURNCMD, p.x, p.y, 0, h, NULL);
@@ -2318,7 +2320,10 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                                 L"Elle se cache quand vous fermez le jeu."
                               : L"Désactivé : le compteur ne démarre plus avec Windows.",
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
-        } else if (c == 8) ouvrir_historique();
+        } else if (c == 11)
+            MessageBoxW(h, L"Compteur Shiny v1.0\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny",
+                        L"À propos", MB_OK | MB_ICONINFORMATION);
+        else if (c == 8) ouvrir_historique();
         else if (c == 9) sauvegarde_export(h);
         else if (c == 10) { sauvegarde_import(h); InvalidateRect(h, NULL, FALSE); return 0; }
         else if (c == 4) {

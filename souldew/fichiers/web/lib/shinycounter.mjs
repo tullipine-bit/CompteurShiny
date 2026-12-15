@@ -1,3 +1,4 @@
+// Compteur Shiny – © 2026 tullipine-bit, créé par tullipine-bit (GPL-3.0, comme souldew).
 // Compteur shiny (ajout) : la fenêtre du « Compteur Shiny » dans souldew. Elle compte les combats sauvages par espèce,
 // la chaîne depuis le dernier shiny et les shinies trouvés, à partir des lectures de combat de souldew
 // (shared/live/parse.mjs playerBattle) – les mêmes que le panneau de combat. Les combats de dresseurs ne comptent pas.
@@ -415,7 +416,7 @@ export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, te
     : `✦ SHINY ! ${name(hit.species)} après ${hit.n} rencontre(s) ✦`);
 
   return html`<div class=${`scx${flash ? ' flash' : ''}${mini ? ' mini' : ''}`} aria-live="polite">
-    <div class="wtitle"><span>Compteur Shiny</span><span>intégré à Souldew</span></div>
+    <div class="wtitle"><span>Compteur Shiny</span><span>par tullipine-bit</span></div>
     <div class="head">
       <div class="ava" style=${sp ? '' : 'opacity:.25'}>${sp ? html`<${Sprite} id=${sp} shiny=${counter.shinyOf(sp) > 0} size=${mini ? 78 : 110} gen=${gen} />` : null}</div>
       <div>

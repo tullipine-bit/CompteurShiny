@@ -10,6 +10,10 @@ BEGIN
       VALUE "FileDescription", "Compteur Shiny"
       VALUE "ProductName", "Compteur Shiny"
       VALUE "FileVersion", "1.0"
+      VALUE "CompanyName", "tullipine-bit"
+      VALUE "LegalCopyright", "Copyright 2026 tullipine-bit"
+      VALUE "InternalName", "CompteurShiny"
+      VALUE "OriginalFilename", "CompteurShiny.exe"
     END
   END
   BLOCK "VarFileInfo"

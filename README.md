@@ -1,5 +1,7 @@
 # ✨ Compteur Shiny
 
+**Créé par [tullipine-bit](https://github.com/tullipine-bit)** · © 2026 tullipine-bit
+
 Un compteur de shinies **100 % automatique** pour Pokémon Noir 2 / Blanc 2 et **Boundless Black 2** : il reconnaît chaque Pokémon sauvage combattu, devine ta chasse, compte la chaîne et te prévient dès qu'un shiny apparaît.
 
 Il existe en deux versions :
@@ -56,7 +58,9 @@ cd betacompteur
 
 Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALLER.bat` si la nouvelle version est compatible.
 
-## Licence
+## Auteur et licence
+
+Compteur Shiny a été créé par **tullipine-bit**. © 2026 tullipine-bit.
 
 [GPL-3.0](LICENSE), comme [Souldew](https://github.com/souldewapp/souldew), dont le module reprend et modifie des fichiers.
 

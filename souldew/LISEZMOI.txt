@@ -1,5 +1,6 @@
 COMPTEUR SHINY POUR SOULDEW
 ===========================
+Cree par tullipine-bit - (c) 2026 tullipine-bit - github.com/tullipine-bit/CompteurShiny
 
 Un compteur de shiny integre a Souldew : il compte tout seul les rencontres
 sauvages, la chaine, les shinies trouves, avec alerte, Pokedex, historique et
