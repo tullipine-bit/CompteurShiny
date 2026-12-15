@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Shiny Counter works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0e1c;--band:#141a40;--card:#1c2250;--line:#34407e;--ink:#e9ecff;--mut:#8c93c4;--gold:#ffd447;--cyan:#3be3ff;--mag:#ff4fd8;--green:#47e38a}
+:root[data-theme=light]{color-scheme:light;--bg:#eef0fa;--band:#dfe3f6;--card:#ffffff;--line:#c4cae8;--ink:#141a40;--mut:#5a6190;--gold:#b88a00;--cyan:#0a8db0;--mag:#c2189b;--green:#1d9a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);border-bottom:1px solid var(--line);padding:26px 0 22px}
+.top h1{font-size:clamp(30px,5vw,48px);font-weight:900}
+.top p{color:var(--mut);margin:8px 0 0;max-width:68ch}
+</style>
+<header class="top"><div class="wrap">
+  <p style="margin:0 0 10px"><a href="./" style="color:#3be3ff;font-weight:800;text-decoration:none">← Back to the site</a> <a href="../demo.html" lang="fr" style="color:#3be3ff;font-weight:800;text-decoration:none;margin-left:14px">🇫🇷 FR</a></p>
+  <h1>How the Shiny Counter works</h1>
+  <p>Trigger wild encounters in the console on the left, and watch the counter react by itself: it reads the game, recognises the Pokémon, counts and spots shinies.</p>
+</div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:26px;padding-block:26px 10px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.ds{background:#2a2d3a;border-radius:26px;padding:16px;box-shadow:0 20px 50px #0008;max-width:560px;margin:0 auto;width:100%}
+.ds .lab{color:#9aa0b8;font-size:13px;font-weight:800;margin:0 0 8px 6px}
+.scr{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#000;border:3px solid #15171f}
+.sky{position:absolute;inset:0;background:linear-gradient(#8fd3ff 0 45%,#7bc96f 45% 100%)}
+.plat{position:absolute;left:52%;top:44%;width:38%;height:12%;background:#5fa55a;border-radius:50%;box-shadow:inset 0 -6px #4b8d48}
+.plat.me{left:4%;top:80%;width:44%}
+.foe{position:absolute;left:55%;top:8%;width:32%;image-rendering:pixelated;transform:translateX(160%);transition:transform .35s ease-out}
+.foe.in{transform:none}
+.hp{position:absolute;left:4%;top:7%;background:#f4f1e1;border:3px solid #3b3b3b;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:800;color:#222;opacity:0;transition:opacity .2s}
+.hp.in{opacity:1}
+.msg{position:absolute;left:0;right:0;bottom:0;background:#1b2a4a;color:#fff;border-top:3px solid #c9d6ff;padding:8px 12px;font-weight:800;font-size:15px;min-height:42px}
+.spark{position:absolute;width:14px;height:14px;background:var(--gold);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tw .9s ease-out forwards;pointer-events:none}
+@keyframes tw{0%{transform:scale(0) rotate(0)}50%{transform:scale(1.4) rotate(45deg)}100%{transform:scale(0) rotate(90deg);opacity:0}}
+.scr.bot{aspect-ratio:4/3;margin-top:12px;background:#20253f;display:grid;align-content:center;gap:10px;padding:16px}
+.scr.bot button{border:0;border-radius:12px;padding:12px;font-weight:900;font-size:16px;min-height:48px}
+.b1{background:#7bc96f;color:#10240e}.b2{background:#3b4a8a;color:#fff}.b2[aria-pressed=true]{background:var(--cyan);color:#00222c}.b3{background:#4a3a14;color:#ffe9a8}
+.speed{color:#c8cde8;font-size:13px;text-align:center}
+</style>
+<section class="wrap hero">
+  <div class="ds" aria-label="Console simulée">
+    <div class="lab">melonDS — Boundless Black 2 (simulation)</div>
+    <div class="scr" id="scr">
+      <div class="sky"></div><div class="plat"></div><div class="plat me"></div>
+      <img class="foe" id="foe" alt="">
+      <div class="hp" id="hp"></div>
+      <div class="msg" id="msg">Walk in the tall grass…</div>
+    </div>
+    <div class="scr bot">
+      <button class="b1" id="walk">Walk in the grass</button>
+      <button class="b2" id="auto" aria-pressed="false">Automatic encounters (fast)</button>
+      <button class="b3" id="force">Demo: force a shiny</button>
+      <div class="speed">Simulation: encounters are random, with a 1 in 171 chance of being shiny (Shiny Charm), like in your game.</div>
+    </div>
+  </div>
+
+<style>
+.win{background:linear-gradient(#181e48,#0a0c1c);border:2px solid #34469a;border-radius:16px;padding:14px;color:#e9ecff;transition:border-color .2s,box-shadow .2s;position:relative}
+.win.flash{border-color:#ffd447;box-shadow:0 0 26px #ffd44788}
+.wtitle{display:flex;justify-content:space-between;color:#8c93c4;font-size:13px;margin:-4px 0 8px}
+.head{display:flex;gap:14px;align-items:center}
+.ava{width:96px;height:96px;flex:none;border-radius:50%;background:#3be3ff30;border:2px solid #3be3ffcc;display:grid;place-items:center;overflow:visible}
+.win.flash .ava{background:#ffd44770;border-color:#ffd447}
+.ava img{width:118px;image-rendering:pixelated;margin-top:-10px}
+.hn{font-size:24px;font-weight:900;color:#ffd447;text-transform:uppercase}
+.hs{color:#8c93c4;font-size:13px}.ht{font-size:13px}
+.st{font-size:12px;color:#47e38a;display:flex;align-items:center;gap:6px}.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.ban{display:none;margin:12px 0 0;background:linear-gradient(#ffde6e,#ffaa28);color:#281800;border-radius:12px;padding:10px;text-align:center;font-weight:900}
+.win.alert .ban{display:block}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.cd{background:#1c2250;border:1px solid #30397a;border-radius:14px;padding:10px 4px 8px;text-align:center}
+.cd i{display:block;height:4px;border-radius:2px;margin:0 14px 8px}
+.cd small{display:block;font-size:10px;font-weight:900;color:#8c93c4}
+.cd b{display:block;font-size:28px;font-weight:900;line-height:1.2}
+.cd.c{cursor:pointer}.cd.c:hover{border-color:#ffd447}
+.odds{text-align:center;color:#ffd447;font-weight:900;font-size:14px;margin:12px 0 2px}
+.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#8c93c4;font-size:12px}
+.stats .ph{color:#ff4fd8}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.btns button{background:#1e2450;color:#e9ecff;border:1px solid #34408a;border-radius:20px;padding:8px 14px;font-weight:800;font-size:13px;min-height:40px}
+.btns button:hover{border-color:#3be3ff;color:#ffd447}
+.win.mini .hide{display:none}.win.mini .ava{width:64px;height:64px}.win.mini .ava img{width:78px}
+.mininb{display:none;font-size:34px;font-weight:900;color:#ff4fd8;line-height:1}.win.mini .mininb{display:block}
+.pick{display:none;margin-top:10px;max-height:190px;overflow:auto;background:#10143a;border:1px solid #34408a;border-radius:12px}
+.pick.on{display:block}
+.pick button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#e9ecff;padding:6px 10px;text-align:left;min-height:44px}
+.pick button:hover{background:#232a60}.pick img{width:40px;image-rendering:pixelated}
+.note{color:var(--mut);font-size:13px;margin:10px 2px 0}
+</style>
+  <div>
+    <div class="win" id="win" aria-live="polite">
+      <div class="wtitle"><span>Shiny Counter</span><span>always on top</span></div>
+      <div class="head">
+        <div class="ava"><img id="ava" alt=""></div>
+        <div>
+          <div class="hn" id="hn">No hunt yet</div>
+          <div class="mininb" id="mininb">0</div>
+          <div class="hide">
+            <div class="hs" id="hs">The counter guesses your hunt after 3 identical encounters</div>
+            <div class="ht" id="ht">Total: 0 encounters · 0 shiny</div>
+            <div class="st">Watching your game — melonDS.exe</div>
+          </div>
+        </div>
+      </div>
+      <div class="ban hide" id="ban"></div>
+      <div class="cards hide">
+        <div class="cd"><i style="background:#3be3ff"></i><small>ENCOUNTERS</small><b style="color:#3be3ff" id="v1">0</b></div>
+        <div class="cd"><i style="background:#ff4fd8"></i><small>CHAIN</small><b style="color:#ff4fd8" id="v2">0</b></div>
+        <div class="cd c" id="cshiny" title="Ouvrir Mes shinies"><i style="background:#ffd447"></i><small>SHINIES FOUND</small><b style="color:#ffd447" id="v3">0</b></div>
+      </div>
+      <div class="odds hide">Shiny odds: 1 in 171</div>
+      <div class="stats hide"><span id="sx">Time 0h00 · 0 enc./h · shiny expected — · session 0</span><span class="ph" id="sp"></span></div>
+      <div class="btns">
+        <button id="bChoisir" class="hide">Choose</button>
+        <button id="bDex" class="hide">Pokédex</button>
+        <button id="bGal" class="hide">My shinies</button>
+        <button id="bMini">Mini</button>
+      </div>
+      <div class="pick" id="pick"></div>
+    </div>
+    <p class="note">A copy of the real window. Click "Choose" to set your hunt, or let the counter guess it.</p>
+  </div>
+</section>
+
+<style>
+.flow{padding-block:26px}
+.flow h2{font-size:clamp(24px,3.4vw,34px);font-weight:900}
+.flow>p{color:var(--mut);margin:6px 0 16px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:800px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.step{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;transition:border-color .15s,transform .15s}
+.step.on{border-color:var(--gold);transform:translateY(-3px)}
+.step b{display:block;font-size:17px;font-weight:900;margin-bottom:4px}
+.step span{color:var(--mut);font-size:14px}
+.dec{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.dec div small{display:block;color:var(--mut);font-size:13px}
+.dec div b{font-size:18px;font-weight:900;overflow-wrap:anywhere}
+.ok{color:var(--green)}.sh{color:var(--gold)}
+</style>
+<section class="wrap flow">
+  <h2>What happens at every encounter</h2>
+  <p>The cards light up in order for every wild Pokémon. Below: what the counter actually read.</p>
+  <div class="steps" id="steps">
+    <div class="step"><b>1. The game creates the Pokémon</b><span>When the battle starts, the game stores an encrypted 220-byte record in memory: species, level, PID, trainer ID.</span></div>
+    <div class="step"><b>2. The counter reads melonDS</b><span>Every 0.7 s, it scans the 16 MB of DS memory in melonDS, without changing anything.</span></div>
+    <div class="step"><b>3. It decrypts the record</b><span>Decryption, checksum, then a check: it really is a wild Pokémon (it carries your ID), not a trainer's.</span></div>
+    <div class="step"><b>4. It counts and calculates</b><span>Encounter +1, chain +1. If the shiny value is below 8, the game's exact rule: alert, sound and notification.</span></div>
+  </div>
+  <div class="dec" id="dec">
+    <div><small>Pokémon</small><b id="dSp">—</b></div>
+    <div><small>Level</small><b id="dLv">—</b></div>
+    <div><small>PID</small><b id="dPid">—</b></div>
+    <div><small>Trainer ID</small><b>63703 / 46418</b></div>
+    <div><small>Shiny value</small><b id="dVal">—</b></div>
+    <div><small>Result</small><b id="dVer">—</b></div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding-block:6px 26px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:linear-gradient(#181e48,#0c0f24);border:1px solid #34407e;border-radius:18px;padding:16px;color:#e9ecff}
+.panel h3{font-size:22px;font-weight:900}
+.panel .sub{color:#ffd447;font-weight:800;font-size:14px;margin:2px 0 12px}
+.dex{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dx{position:relative;background:#1c2250;border:1px solid #30397a;border-radius:12px;text-align:center;padding:4px 2px 6px;font-size:12px}
+.dx img{width:72px;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto}
+.dx.s{border-color:#ffd447;background:#2c2854}.dx.s .nm{color:#ffd447}
+.dx .star{position:absolute;right:6px;top:4px;color:#ffd447;font-size:18px;display:none}.dx.s .star{display:block}
+.dx .nm{font-weight:900}.dx .rc{color:#8c93c4}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.gc{background:linear-gradient(#2a2a60,#18193e);border:1.5px solid #ffd447aa;border-radius:14px;text-align:center;padding:6px 4px 8px}
+.gc img{width:88px;image-rendering:pixelated;background:radial-gradient(#ffd44744 60%,transparent 62%);border-radius:50%}
+.gc .nm{font-weight:900}.gc .n{font-size:24px;font-weight:900;color:#ffd447;line-height:1.1}.gc small{display:block;color:#8c93c4;font-size:11px}
+.gc .p{color:#ff4fd8}
+.empty{color:#8c93c4;font-size:14px}
+</style>
+<section class="wrap two">
+  <div class="panel" id="pDex">
+    <h3>Pokédex</h3>
+    <div class="sub" id="dexSub">★ 0 shiny caught</div>
+    <div class="dex" id="dex"></div>
+  </div>
+  <div class="panel" id="pGal">
+    <h3>My shinies</h3>
+    <div class="sub" id="galSub">None yet — start the automatic encounters!</div>
+    <div class="gal" id="gal"></div>
+  </div>
+</section>
+
+<style>
+.faq{padding-block:0 40px}
+.faq h2{font-size:clamp(22px,3vw,30px);font-weight:900;margin-bottom:10px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:8px}
+.faq summary{font-weight:900;cursor:pointer;min-height:28px}
+.faq p{color:var(--mut);margin:8px 0 0}
+</style>
+<section class="wrap faq">
+  <h2>FAQ</h2>
+  <details><summary>Does it change my game or my save?</summary><p>No. The counter only reads melonDS memory, like a spectator. Your game file and save are never touched.</p></details>
+  <details><summary>How does it know which Pokémon I am hunting?</summary><p>After 3 encounters of the same species, it works out your hunt. You can also set it with "Choose", or by double-clicking in the Pokédex.</p></details>
+  <details><summary>What is a phase?</summary><p>A shiny of another species found during your hunt. It goes into your shinies marked "PHASE", and your chain goes on.</p></details>
+  <details><summary>Are trainers' Pokémon counted?</summary><p>No. A wild Pokémon carries your trainer ID (here 63703 / 46418), trainers' Pokémon carry their own: the counter ignores them.</p></details>
+  <details><summary>Where are my numbers kept?</summary><p>In compteur_shiny.txt, next to the program. They are kept when you close and restart.</p></details>
+  <details><summary>Can I pause?</summary><p>Yes: Ctrl+F11, even when the game is in front. Ctrl+F12 switches to mini mode.</p></details>
+</section>
+
+<script>
+{
+const SP = {"506": {"n": "Lillipup", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAAAApKSk5QUpKMRBSWnNiShiUWkG0i0rNzc3eWlrelFruzZT///9PGaA0AAAAAXRSTlMAQObYZgAAAeNJREFUWMPtlTFr20AUgC8gLI8SBNI5nTp4aQghlIIGGRXULXOHLJLAHmIq/AynJQTkC9yUDO1v6BYQ1nCTh0iivCn9Q31y4nb0037fIN3wPt57uncnISwWi8UyGBgY75qboUL9fx1yhPpfClfWwWFBVvsUrjTGYwgQ18LZrQxXMDeF1zdThTwBTI1eX1sEPCF9EyKAJ85X2jQkbOmdgOQIsMFZgVsYzRueIJfYkLCZYwnSY5XUC+0cMWX1PEpkgQWuEZskNeFhY4RtgZoUzLCpOSnm2CGSQs+Z4TSd4Z7SVJymR7sMRDtjxQtR3GsK7zS2FfMEPV6S8PwT1xCwhPHLHxK+fdDYcIUHEiYTjSkJ+eGK1MspCacTvaSS4HAfRff4noSPnwvMA8dUjM96f/b7F55d0mYHsWG0kXW6W+HdD8RrEXOuDf26bxoXuWMYF9N4PxldmV9wro1xQilaildqehVzpk+sFI2TUqWafnpibd0qVURW+tMrwxq/xFXv1uq6hHPDOhC0FbfL2yz14bs0C97AHsPJ4gR6mIKzC4YoAt4REiKCKAc4HiLkIYDncEuimgIHchHlXEFSdFyJMGSXVIWukd6XFVf4qj0nDr0jn/vvdXxx1G4H/uF9T1gsFoul5y9CJvcPwtKRnQAAAABJRU5ErkJggg==", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAAAAYORgxUkFSg3NiShhqShC9g0rNzc3eWtXerEHutFr23pz///9UCLBjAAAAAXRSTlMAQObYZgAAAeVJREFUWMPtlTFr20AUgC+DJfAkLQl0TJcuXppAA6VT5g4ZhED2oMFIUGWIKdYDn6ZmKPQfdAxFOBy3ZLA03GSIEBVvSv9Qnpw6Gf203zdIN7yP957u3UkIi8VisQwGBsa75maoUL+tE45Qv6ZwZR0fFmS1T+FKYzyGAFktnN3KcAVzU3h9M1XCE8DU6PW1pcATwv9CCvDA+UqbhoQtvQOQHAE2OC1wC6NZwxPkEhsSNjMsQXqsknqhnSGGrJ5HgSywwDViE4QmOWyMsC1Qk4IRNjUnxQw7RFLoOTWcpiPcU5qK0/Rol4Fop6x4IYp7TeGdxrZinqDbCxIef+EaYpYwfvpHwtcPGhuu8IOEyURjSEJ+uCL1dErC6UQvqSQ43EfR3b4n4eOXAvPYMRXjs96f/f2NZxe02XFmGG1Ene5W+Ocn4pXIONeGftk3jYvcMYyLabyfjK7MP3GujXFAKVqKV2p+mXGmT6wUjZNSpZp/fmBt3SpURFT680vDGr/AVe/W6qqEc8M6ELQVd8u7KPThuzQL3sAew8niBHqYgrMLhjQF3hESIoU0BzgeIuQJgOdwS6KaYgdykeZcQVJ0VokkYZdUJa6R3rcVV7jWnpMl3pHP/fc6vjhqtwP/8L4nLBaLxdLzDDE9/384ZMJ7AAAAAElFTkSuQmCC"}, "16": {"n": "Pidgey", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBBBKRhzSjGDg4OkYlq9KSC9vb3Ng1rmvWLuYkH/rHP/7pz/9r3///9WNuoZAAAAAXRSTlMAQObYZgAAAa5JREFUWMPt1LFKA0EQBuCLh9buaUAbSTZc1CBBPIQE4isIWRmIRZqgB2onvoAegQ3YeEHIQBqbFIe1jZWCkIPtbLSwEKx9BvcI1jdrYbV/vR+zs8Os49jY2NjY/CXutiFoGIJABiZi3pWRNAHdhpRGJTSIgo+YfqNXGe19vHED0O++I2KJChaODxHLjF7h7OGYeR6Qm154TO7qa55PB0kyEXWPt8mA1yYpcjpwqr2aUjGHRSqohSca+NCmirnkXqUcQF5RJ8G3FPrQkVIQhYt4qwtI2RcGoJMBKFEBwoYGAkpuQNhWDcYvflbA5w3ZiHKFm47VM8h+H0QMQUde5oGWUhqALiDiA909FQCIzaddaLPcAbauf8E4LbZXIicfTFXqg9BAsSLkfyDN1nSsR61bUKoIkH8lt4mDYZy1oK6XGCNMbiUYNtEXehzTG9KoC3rUGJcRByMacFYzgQxHeEkDhZkorw6oSzQTcZmRF7tQQRyS/75sT3ussmNwnFd7+vegg/X9sFcNQ/KV5i6+vPppcnROrsBY4es7ZMygaWf50+i4ftdFx8bGxsbm3/IDKBea6AbhhdgAAAAASUVORK5CYII=", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBBKOQBiWgCDg4OLixC0pBC9vb3FcwDNzRjm5oPu/+7/zSn/7nP///8DwaSIAAAAAXRSTlMAQObYZgAAAaxJREFUWMPt1LFKA0EQBuCLh2DpnkawkWTlNEoI4mEg8R2ErExArPTIQlKKTxAUTtDCCwYmnYKB21YQJJVdkHsAGwvB2mdwj2B9sxZW+9f7MTs7zDqOjY2Njc1f4u4YgrohCGRgIuZdGUoTcFyX0qiEBmEwiek3epLh/uSZG4DO8Qsilqhg4fIIsczoFW7eL5nnAbnphY/0tbbm+XSQplNR83iLDHh1miCnA6fSryoVc1ikgmp0pYEPLaqYS99UwgHkKXUSfFuhD20pBVG4iHe6gJQdYQDaGYASFSBsaCCg5AaEbdVg9OhnBXxel/UwV7jJSD2A7HRAxBC05UkeaCqlAegCIj7U3VMBgNi634MWyx1gs/cLRkmxtRI6+WCsEh+EBooVIf8DaTTHIz1q3YJSRYD8K7kN7A7irAXVW2KMMLmVYNBAX+hxjG9Joy7oUWNcRuwOacBZzQQyHOIJDRRmorzapS7RTMRlRl7swjrigPz3ZXvaZ+u7Bsd5pa9/DzrYPIj6lSgiX2nu/MurXacXZ+QKjBW+viPGDJp2lj+Njut3XXRsbGxsbP4tPyo3krLMgonWAAAAAElFTkSuQmCC"}, "19": {"n": "Rattata", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBBKKUFaWlpiSgiLSoukGDmkcwi0c73NrGLNzc3VnNXmWnPmzXPu3rT///9wkIOdAAAAAXRSTlMAQObYZgAAAbNJREFUWMPtlDFLw0AYhi+hoeKUgFILUmohUuyvEDLYpWjpYUD7DxxUKNGl2MDhJ51akCpIwc1NLAiB+wHdhY4dCopkuaXgWi/pD7g70KXcO9wReB/u3sv3fQhpaWlp/ZUA1PxrlGIloEsxHKoB1A9VAItGhBRVCBdCUALMkqsGcPmd/wasFQDKyoAttOBlvcGNJGBRsiztd0nArKQl3R2lm3kkfpZLqJdKZXpclgU+wgql0ShoJa3gijOjJvfTLpm2QgsfygIRkOmk4wMR3yhAJnA/QHPS4au4Q2vnJvcRF4ifAOL+yXz53Lb7wpctKQAl/vBnATtO4oe6EDjhAU7PFnAbBFccEKf2CQwZi4M2Y58g80zWHVvK8w6kgAxj+3l+gpdGwGIAed7cGbI4sfsEY/GvXl/MnRqLSTcq97EMgF7nTpXFm5TmH0tY5k57z9tjNuMVlfeQi3vigYobT2NmV+ibh5AxEAMubgzaM8QB/pGvXgiBHK5XmW1SmgyYjZwwtHF9XzQcZNIosRqG8ACj10+27APYkqPLTo3tWG3kZb+ZrQQYhYIaIJNWS0tLS2uV9QujEKugSNyd7gAAAABJRU5ErkJggg==", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBBBUqRaQSBaWlpqWhB7i96UizmcaiDFpHPFxWrNzc3exYPm1cXm5ov///8sTquAAAAAAXRSTlMAQObYZgAAAbRJREFUWMPtlLFLw0AUxi9ISNElQdBW6OoumSr0f6hCCVTo3LFS6kkoooM0Ch06VKtQsEM4fUPA1cVJunQpDprhBociZLhButdL+wfcHehS7hvuCHw/7r7Lew8hLS0trb8SgJp/nTGsBEQMQ10NYH6oAlgsIaSkQngQghJglj01gMsf/jdgrQBQUQZsoQUv6w0eJAGLkWVpf0sCZnVR0tF0sZnH4me5hGa5XGGnFVngLawylkyDdtoKnjgzanE/i8i4HVq4LgskQMajoQ9EfKMAmcD9AK3RkK/iDi2em9xHPCB+Coj7Z+3D57bDF77sSAEo9Yc/czhwUj80hcAZD3CyO4fHILjmgDi1T2BAaRx0KH0HmWeynuhSrrsvBaxRupfjJ7iLCFgMINedOQMap3afYCz+1RvzmVOkMYmSSg/LAOh15hRovM1Y7q6MZe509LxVoxNeUTkXebgrHqi4cVOjdpV9uQgZfTHg4Ua/M0Ec4B+5woUQyOJmgdomY+mA2cwKQxtXtyXDQSZLUqthCA8wur10y9yDLTm67IWxE6uNvMwntZUAI59XA2TSamlpaWmtsn4BomPLgP8u26AAAAAASUVORK5CYII="}, "10": {"n": "Caterpie", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAAAYWkEge0oxrEFKxSlSYkpq1TF7OUp7g0qs9kHmzZT27ov/QUH/e0H/tDlsaQRjAAAAAXRSTlMAQObYZgAAAbZJREFUGBntwbFrE2EYB+DfJXAk232mg5IMsU3p0CXWQAanu7xQ6I0iXRxSlYI0i8XjA6fg4i1FRRAkWZwKNzUmBI43SwcDId/SLcu1q5OzU7T/wb0OOn3PA8uyLMv6N+I+bsV9CJXe/wIQ/15BqHSz7hc2b9ZXECplP9/uxOvsClJn1z/i6yy7U4eQc5Zl2UrpDqTuZtlKaa2bkCm8ylZKR08OH0Om8DV+p/VT8z2AzE4SHyTR8mhGHkS23ySJjuZHNfIgsk10qKNLVSUPIsXkvKOjVA3Ig0g7OddtHfIkgEw72Io6ERH5kNnbf90K6FalDhFH60bQIvKpDpQ/IF9lk+5XyG/snwLDFAJKfVJqg8wpymaBfO6AOVWtUF/CNXPk6y2YeUyhHsGdTZGvly45fUnEHlzuIl81NcvhlIg8uNxFPufecG5GRD7gTiFRW3zmUcv3gHIXEq4xqupXPeBRFxK9oWGmyQWK1IREbcB8/CLc2GuFTUhUU57O5v7DsDGGiKO+fDSj3cbkWwcyjjGqQkEYeBCqMT+ngMaQck6mTAF7EHNPmHcf4C8Uj59twbIsy/o//gARmZNQERHLaQAAAABJRU5ErkJggg==", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAAB7KRh7YjmUUiCsgzm0exDmEADurCnu1YP2UhD2xRj27nv/nCn/5iD//0Ej/EqaAAAAAXRSTlMAQObYZgAAAbhJREFUGBntwTFrE2EYB/D/5ZLM94qGBjKEQ+ikpFTFQoYIpaQUiiIKgQwRisQl0CwHhQ4HR3huqYZ4IQ9k6tgP4KIUSsgQfCfHgIPQQTh4xS/Qs9/gHged3t8PlmVZlvVv+HXc8usQKjz4BsD/PoRQ4XRdL+6ero8hVAgu7h/66+AYUpsn5/5JENxtQcjZDIJgqMwIUneCYKiMMT3IFH8EQ2XSz5efIFP87T805ov+GkHmMPPfZ+lqa04eRA5+ZZlJF1s18iByQHRp0itVJQ8i5exmZNJEdciDyCC7MQMT8yyCzCDaS0cpEYWQOTr72Y/oVqUFEceYdtQnCqkFlJ4jX2WXnlUobJ9dA90EAkq9VmqD9DVKeol8boc5Uf3YXMHVC+RrLpl5SrEZw51PkK+ZrDh5TMQeXG4gXzXRq+6EiDy43EA+5153ocdEIeBOIFFbvuRxP/SAUgMSrtaqGlY94F0DEs2uZqbZB5SpB4lah3n7abxx1I97kKgmPJkvwrdxewoRR716ocf77dnHEWQcrVWFojjyIFRjfkIRTSHl7EyYIvYg5u4w77/BXyhvP9qDZVmW9X/8AcEpn2Z+ri45AAAAAElFTkSuQmCC"}, "570": {"n": "Zorua", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAIVBMVEUAAAAQEBAYtLQgIDExMUExg4NBQVJaWnNqIDmsEEH////EKdRcAAAAAXRSTlMAQObYZgAAAeFJREFUWMPt1bGO2yAcx3EQS0YjpHDPkCn0P9CO1d0TdOxmRXXaEVnKN+mUTLbHWy7mBTrcU3a47ODxJP9mPsbw/wNKrVmzZs2nyHUpmBd+f7MMbOZNvi4D0zIwzXkR2OScp+vCCS61wOyVmqY8X26VIPbKnKc8zKkWsDdMM3NSykgV6D3TzNAbiewrQMJzvoNEoKlZg/cwQCTFGuD7kAB6kqNXdeAIRJxQs1PbXpwHIUkd0ASSjeDqNklpPAD08lhzSTny5Q6kxx+Z0srNPV/u5xH8xwRF8O1tugxTHvDpUfpCMb6+wTmPA8nZRildBF+O8Gf8OZBEQqN8GUT4vdsdsU4kqFjcXHOEX7vdsSc5aQyUGiQCf3+8A6SgNBTqbVIE3v8ByTXKFoHmkZhcUDoVgdo+QHLiRAO0hWbaHjl5Wpx4AnBqS+23Pdiuc1YC9MCp2LN627VWRAL0R05d+Zxa60Qk+AjbrjuUj8TLs8jHDNiubSrASxAR8UBjKy4O/f1ZnEggUnVIlbIiQYLHQ90N65yI9cmFWqCDiCd1bS0wzlpwXeepeyVMdzDgxoMZX+t+aWzN+aaebjrPleC2GV/V001XvqV6bHS+Kt3o3Ki6QqjHUFv/9C4YumbNmjWfLf8BfBa+aQMcsr4AAAAASUVORK5CYII=", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAIVBMVEUAAAAAc8UItNUQEBAgIDExMUFKMTFiSkpqIDmsEEH////T5kMzAAAAAXRSTlMAQObYZgAAAeBJREFUWMPt1TFu2zAUxnEa5AEsefAsBohXBSTM1S0fQHRucoBWhtTVpuA/0Bu0R/ABOuSUHeKd1BhA38yfKPI9kkqtWbNmzafIdinoFn5/swxsuo3dLgPtMtB2dhHYWGvb7cIJrrXAnJRqW9tdd5UgzcpcWrvvci3gZGg7uqyUkSowB9qO/WwkcaoAmcDlAJKAvmYNIcAeEjnVgDDHDDCTPbOqAxOQ8ELNTh1n8QGELHVAE8kuga/bJKUJADDLY80l5bHXA5Aff2RKKzcHez1cGggfExTB1+f2um/tnpAfpS8U48szXGyzJ3vXK6WL4NsEP5u/e7JI7FUogwQ/7vcJ50WiSsXNNRP8ut+nmeylN1BqkAT8/vMOkKPSUKi3yQl4/wdk3ytXBJpHUvZR6VwE6vgA2YsXDTAUmuk4cQsMeAlE4DaU2u94duPonUSYgVuxZ/VxHJyIRJgnbmP5nDrnRSSGBMdxPJePxNuryMcMuHHoK8BbFBEJQO8qLg79/VW8SCRRdUiVciJRYiBA3Q3rvYgL2cdaoKNIII9DLTDeOfDjGKh7Jcx4NuCbs2me6n6pGcxlp1522naVYLdpntTLTle+pbrptd0q3Wvbq7pCqMdQV//0Lhi6Zs2aNZ8t/wFo961rHB1nvwAAAABJRU5ErkJggg=="}, "133": {"n": "Eevee", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAHlBMVEUAAAAAAABSMSBzSkqkYkq9nHvVnErmxZT/5qz////1fjcxAAAAAXRSTlMAQObYZgAAAdZJREFUWMPt1T1v2zAQBmCZUndREjRbApuiW23S9lrFZ2VO4kJZlRDcjYJg/4E99xf3KPUD6MJTh058F2u4BzyS0jlJYmJiYv7O54X16dtCoBaD+tOyjqDOl4Hu3wGQANtWM8hgJAFRiAlkvSEC3k2/vf75EATNVKc0r/IFIDW8JQI21e3HoqF1lLAyXydpz1sqyO5exxwXaAXx/pTWptvzoiUukBpj+jc9cvALpOH3cG+mtMCxfOdyIniFBusHdw6CbF5Ab/H54OyFcEYzwB2njgLY93kJBDuHCba04lh97wHugAQaBB9r7YFFEOzprkTAPVAP52EgAIO7Lmo45OoE54dwT5nGFZoeDl8Bc3KnEGBGmb3RR+cqLyyEwJfKSKPhFziHwLvrc+XrD26YeoIQePlmBykl3pktp/pjELzcbnj8eGml8kAGwHC9Yayz7lFKFHIT+nysB1e85MdS+oQA+w2qGQTfpdYDNwwX6Hz9MfzFfcB6bEh4oNQmPATe4xFddv7WSnnsCJOGWTeUHQgPOGkyNfayBQ84T4jj/mmLGwi+FH8A8I3pcNPEegawLnAukYGAe1abUQhyR6JZ4dCg7tjPmfWq75f9UycNT2JiYmJi/l9+AMYgjhg81JkoAAAAAElFTkSuQmCC", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAHlBMVEUAAAAAAABaUkqDc3OspJy9xf/V1cXV3v/e5v////8ZjRKdAAAAAXRSTlMAQObYZgAAAdZJREFUWMPt1T1v2zAQBmCZUndREjRbApuiW23S9lrFZ2VO4kJZlRDcjYJg/4E99xf3KPUD6MJTh058F2u4BzyS0jlJYmJiYv7O54X16dtCoBaD+tOyjqDOl4Hu3wGQANtWM8hgJAFRiAlkvSEC3k2/vf75EATNVKc0r/IFIDW8JQI21e3HoqF1lLAyXydpz1sqyO5exxwXaAXx/pTWptvzoiUukBpj+jc9cvALpOH3cG+mtMCxfOdyIniFBusHdw6CbF5Ab/H54OyFcEYzwB2njgLY93kJBDuHCba04lh97wHugAQaBB9r7YFFEOzprkTAPVAP52EgAIO7Lmo45OoE54dwT5nGFZoeDl8Bc3KnEGBGmb3RR+cqLyyEwJfKSKPhFziHwLvrc+XrD26YeoIQePlmBykl3pktp/pjELzcbnj8eGml8kAGwHC9Yayz7lFKFHIT+nysB1e85MdS+oQA+w2qGQTfpdYDNwwX6Hz9MfzFfcB6bEh4oNQmPATe4xFddv7WSnnsCJOGWTeUHQgPOGkyNfayBQ84T4jj/mmLGwi+FH8A8I3pcNPEegawLnAukYGAe1abUQhyR6JZ4dCg7tjPmfWq75f9UycNT2JiYmJi/l9+AMYgjhg81JkoAAAAAElFTkSuQmCC"}, "25": {"n": "Pikachu", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAAAApKSlBQUpiMQhzc4OcUgDFIBjelADmWkH2vSD25lL/9qT////Vai+KAAAAAXRSTlMAQObYZgAAAdlJREFUWMPtlsFqwkAQhjclhB6ztRRReqiHXnoSbz0piLX2JcwliD6A0JsgEuoDlNJTQKzsnkJpSDN9A3PpG3U2ST12J4dCKftjNML/MTObndkwZmRkZPTX5Vb0Wxe/DrQq5nRSHehWBK4PQKtFAWpiU9wctTodygI0SsCZQqfTJgK+P3ZmgAClfltsJ9k+Qf8bKQACQZZlgHptqwC+lhh+ZNleAVz5HRjrAEwGUi4Tr/wX61JaSMzm8wrygo9BD5wjENVKYI3hNDnZbRiqlHJfAHrAuVQmeH9eqooJwB3AABN5egyL+rVF3MrldDtJ5/OwDKADbkSuHJAVgJf7kE1FTmg2lCNKheoOCa7froU2OSo5owLSHeG33s+aJQCuTfKzJhQBsNjRlpEAJHZSrY4tKBNkHeNSqk3XZXUKYEFSApH18D1BfgYAmwZ7CKJhsOsRgHUB7CAMgj5lGM9AIfgJ6wtGA2Ko45UK7lPmUjPGmRThlQr3zCMAM/BxhXz1MLhPAKyiBwCkEH2PkJIlCn+apiKklGDlPQBCYoSQdKBMxUG0o6hx8O9oh53VEAHnqndIj42x/kotpjWYrGgB7Djp5c6R8GgR+Gn5G0cVXwl41bcUIyMjo/+qLw92FGczGN4XAAAAAElFTkSuQmCC", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAAAApKSlSUlpzEABzc4O0MQDFKRjmYkHmgwD/pAD/xTH/5oP////wMs0SAAAAAXRSTlMAQObYZgAAAdpJREFUWMPtlsFqwkAQhjclBHpzaymo9NAceulJvPWkILbalzCXgPEBhL5ACz0JIqSeAmJx9xRKQ830Dcylb9TZTeqxOzkUSsmP0Qj/x8xsdmbDWKVKlSr9ddVK+q2LXwfckjmdlAe6JYHrA+C6FKAu1vnNkdvpUBagWQBOAJ1Omwj4/tiZAgKU+m2xmWT7HfrfSAEQCLMsA9RrWwXwjcTwI8v2CuDK78DYBGAykHK584p/iSmlucRsPq9AF3wMZuAcgbheACsMZ8jJbsNQpaR9IZgB51KZ4P1poSomAHcAA0zk8SHK6zcWcSsXwWaSzmZREcAE3AgtDcgSwMt9xAKhCcOGckShSN0hwc3bNddao5IzKiBrI/w2+1mrAKBmk/ysBXkALHa0YSQAia1Uq2MLygRZJbiUatN1WYMCWLArgNh6/p4gPwOATYM9BPEw3PYIwCoHthCFYZ8yjKegEPxEjTmjAQk08EoF9ylzqZXgTIrxSkXtzCMAU/BxhXz1MLhPAKy8BwCkEH2PkJIlcn+apiKilGDpHgAhMUJEOlACcRDtKGoe/FvaYWc1Rci56h3SY2Osv1SLaQ0mS1oAO9n1tHMkPFoEflr8JnHJVwJe9i2lUqVKlf6rvgDzJxWemR3FzQAAAABJRU5ErkJggg=="}, "711": {"n": "Gourgeist", "s": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAAQlBMVEUAAAAHBwcQEBA9MBpgU0eJQzHbrWT0lnAQEBAmHQ5MOhthUy17RCWJQzGqayKscz6/Y0zerFvgmTX0lnD877//2kPIwP+QAAAACHRSTlMAAAAAAAAAALfnUqEAAAMYSURBVHja7dWHlvMqDARglruOBbZipfD+r3oFE0f4nC3eGE77M9tL5kO4uX8w77zzTtB0rZ80/YgwITH060f6AVEDoVM/ixB1A9D/+Uk9+gFov/voCpB+/aAO/RAewOdHZ6BLPwQRJtctzLcc5l79tzXcrV96CQAE/dIHYCy/n8DVIegC0LO+UNyrn3lZegI8X+eFAHTpX+YEAEJrgC8XBS7dAL5oFn3nTnvEWj5nhNuPwAW4zKX/Qs1HYBHCFhlw43E4nZrd51SQp0DyFNrdR8kRkQHyEFrUo1+/my9PQJo9exhN5LYAhMMEa731bwGxu9PBdutfVmAWCEcIa8f+2wCaZRbOAsmtRP4usDz7Cf0bgAqgAr34kOZNvfUbgBFOJxNe7HfuK2AmISmCM+FY/xZYSAPgBYHlh34AMQbdnS0gfGiAUANxmhRQQQET+ED/FogKqJCB/wAgfGSAaIDW5xFytcvxdBwIU4zWnwEIyM4RrP9rwPohxHAUsBeEXAhhmZBYjeBN4OEVIGBPFhvANqkGQOwFRCCgv3Rav21SBSDCeyegnNwf0a+F1g/hCcitCu8FNgcAnau02aRh8PxcvxD9PoFUADYoXgM6S8J1FQCMtkfC3v8OsFT9sfSft8DZLgbtH2pgzzEmroDccz2nFUB/qgCvyQAG3wMQPtUblAoQVyClStAMBeA9AJdH2BbIA9wN0AHuXwFMsgMgAkOu3qF0BzABuN8xwgYQ9rQDMMYGyMd4BTAAABNyNQ+eRD+7vTGgCDWgibG+mnP/WE4m9sMrwBS10L6NdsHFDOTi0QNQ5xUACXGqAgwAe+/HcfTkNX8F0PsVEAOAYRzLHWMcBrTvD5U1Xre3CCRQXAGHZesn/yJwxu6fr8EWnwAEdyAGpLCeraDCPT0Ack2ElFII4axXQMhJ6I/UAAgYQYV7lVSAYrg2I2yF1GYAG8GEbX8TIFZCWuspGtBIIAKB+ob9jlBViHyfK/XobwJAWAmiEFv34zBDCGt9IHx2bQSsHp32PQZoI2CxtOaBNusv1V//6p133nmnUf4Hxyd5HskpTiQAAAAASUVORK5CYII=", "h": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAALVBMVEX///8QEBAXFx4sLDBDQ0hdKnV7UzWEOqeMhCGocMSrglG3tTjE9mPdvHLs/tL8zyVcAAAAAXRSTlMAQObYZgAAAsdJREFUeNrt14e2pCAMxnFCjLGg7/+4C3yHCXpucUfYaraX+/8Zprv/cJ555hkfp2t+iNOP8AOGfb8+ph/AcToJ6IsqUTcAfecI/R5A7ncFyCUA/Q4CAMxfB0BQlY6EyJxGpFd/LiPd+tpLAKDoax9AcPn9BKlugi4AvfKZkl59kWXpCci4jgsB6NJfxgAAQmtAti0CWxcA/ThL/C6dzkhifEyItF9BMrCNub9R8xVElXBEBrQUYk+V9CWQthVSTckRkQHaThBB37lxewHa7LVHUCJ3BCDcJgR59E+A2rPTzbr1lwKMCuEOYXWcf73AtowqSSCd8+jPC6KvPqF/ACgDSkRvvkjLIW99A7CCcya82XfuI2AkJT0L9/pHYKE4AN4QRL/oA2D2sXwEVG4t4GuA8QmHMmAr3OgfAeYhCwZg5M4CbEDMlxVcHroP+IHZ+gmAYACEi/2PAetDYH8XsC/wKQhhGTD88QryFuBxJostYIdkwDXCAFUI6Oem9atDMgCjcnUDSpP6nGIQrH84JNK5GrkKHG4ANItkh3T6IlWi7zfQCsAB8erRzONXPq9w9YAAiFZ9zv3pCExsK1wGbFmSCkiddQoASj98AGDxKwA5OR9QyAAXIAQTDJArgMxE7gSkBXYA6E/7R4CQXgCIwJCrTyjsAAYA+44VDoCKowuAMbZAuo0LgAUAVALlMin61wdAFmogDrM9mtGH8waAUgzab/OfADAAhG8AGM9DNcAAlC65dwB0PwDYA7gxlK9xPT5FYDxxO2DC6U+rt4sPALxrAgRf7q2g/B4AMLkmQgjBez9N++7TBPSZGgAeK0RhryZkIBuuzQpHITRbACuYcO63ALgSQskTG9BIIAKBfMO+o5wCkZ7nch79JgCEQhB5bt3HzQzBl7wn/OzaCLh6NO33bRaAgIulMg5os35Of/xXzzzzzDON5gfKODY6F8gvjwAAAABJRU5ErkJggg=="}};
+const POOL = [[506,40],[16,20],[19,15],[10,10],[570,8],[133,5],[25,2]];
+const DEXIDS = [506,16,19,10,570,133,25,711];
+const TID = 63703, SID = 46418, SEUIL = 8, TAUX = 171;
+const S = {total:0, esp:{}, dep:{}, shinies:[], chasse:0, verrou:false, rec:[], temps:{}, session:0};
+const $ = id => document.getElementById(id);
+let autoT = null, busy = false;
+
+function tirer(){ let r = Math.random()*100; for (const [id,w] of POOL){ if((r-=w)<0) return id; } return 506; }
+function valeur(pid){ return (TID ^ SID ^ (pid>>>16) ^ (pid & 0xffff)) & 0xffff; }
+function pidAleatoire(force){
+  let pid = (Math.random()*4294967296)>>>0;
+  if (force){ const hi = pid>>>16, lo = (TID ^ SID ^ hi ^ Math.floor(Math.random()*SEUIL)) & 0xffff; pid = ((hi<<16)|lo)>>>0; }
+  return pid;
+}
+function phases(sp){ let n=0; for (let i=S.shinies.length-1;i>=0;i--){ const s=S.shinies[i]; if(s.sp===sp) break; if(s.chasse===sp) n++; } return n; }
+function nbShiny(sp){ return S.shinies.filter(s=>s.sp===sp).length; }
+function deviner(){ if(S.verrou) return; const c={}; let best=0,bn=0; for(const s of S.rec){ c[s]=(c[s]||0)+1; if(c[s]>bn){bn=c[s];best=s;} } if(bn>=3) S.chasse=best; }
+
+function etapes(cb){
+  const st=[...$('steps').children]; let i=0;
+  const go=()=>{ st.forEach((e,k)=>e.classList.toggle('on',k===i)); if(++i<=st.length) setTimeout(go, autoT?40:260); else { st.forEach(e=>e.classList.remove('on')); cb&&cb(); } };
+  go();
+}
+function etincelles(){
+  const scr=$('scr');
+  for(let i=0;i<10;i++){ const s=document.createElement('div'); s.className='spark'; s.style.left=(55+Math.random()*32)+'%'; s.style.top=(6+Math.random()*34)+'%'; s.style.animationDelay=(i*60)+'ms'; scr.appendChild(s); setTimeout(()=>s.remove(),1500); }
+}
+
+function rencontre(force){
+  if (busy && !autoT) return;
+  busy = true;
+  const sp = tirer(), pid = pidAleatoire(force || Math.random() < 1 / TAUX), v = valeur(pid), shiny = v < SEUIL, lv = 4 + Math.floor(Math.random()*12);
+  const foe=$('foe'); foe.classList.remove('in'); $('hp').classList.remove('in');
+  setTimeout(()=>{
+    foe.src = shiny ? SP[sp].h : SP[sp].s; foe.alt = SP[sp].n;
+    foe.classList.add('in');
+    $('hp').textContent = SP[sp].n + '  Lv.' + lv; $('hp').classList.add('in');
+    $('msg').textContent = 'A wild ' + SP[sp].n + ' appeared!' + (shiny ? ' ✦' : '');
+    if (shiny) etincelles();
+    $('dSp').textContent = SP[sp].n; $('dLv').textContent = lv;
+    $('dPid').textContent = '0x' + pid.toString(16).toUpperCase().padStart(8,'0');
+    $('dVal').textContent = v + (shiny ? ' < 8' : ' ≥ 8');
+    $('dVer').textContent = shiny ? 'SHINY!' : 'normal'; $('dVer').className = shiny ? 'sh' : 'ok';
+    etapes(()=>{ compter(sp, shiny, lv); busy=false; });
+  }, autoT ? 30 : 220);
+}
+
+function compter(sp, shiny, lv){
+  S.total++; S.session++;
+  S.esp[sp]=(S.esp[sp]||0)+1; S.dep[sp]=(S.dep[sp]||0)+1;
+  S.rec.push(sp); if(S.rec.length>30) S.rec.shift();
+  deviner();
+  if (S.chasse) S.temps[S.chasse]=(S.temps[S.chasse]||0)+25;
+  const w=$('win');
+  if (shiny){
+    const phase = S.chasse && S.chasse!==sp;
+    const n = phase ? S.dep[S.chasse] : S.dep[sp];
+    const d = new Date();
+    S.shinies.push({sp, n, lv, chasse:S.chasse, date:d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})});
+    $('ban').textContent = phase ? '✦ PHASE! Shiny '+SP[sp].n+' (hunting '+SP[S.chasse].n+') ✦' : '✦ SHINY! '+SP[sp].n+' after '+n+' encounter(s) ✦';
+    if (!phase) S.temps[sp]=0;
+    S.dep[sp]=0;
+    w.classList.add('flash','alert');
+    if (autoT){ clearInterval(autoT); autoT=null; $('auto').setAttribute('aria-pressed','false'); $('auto').textContent='Automatic encounters (fast)'; }
+    setTimeout(()=>w.classList.remove('flash'), 2400);
+    setTimeout(()=>w.classList.remove('alert'), 9000);
+  }
+  rendre();
+}
+
+function rendre(){
+  const sp=S.chasse;
+  $('hn').textContent = sp ? SP[sp].n : 'No hunt yet';
+  $('hs').textContent = sp ? (S.verrou ? 'Current hunt' : 'Hunt detected automatically') : 'The counter guesses your hunt after 3 identical encounters';
+  $('ava').src = sp ? (nbShiny(sp) ? SP[sp].h : SP[sp].s) : SP[506].s; $('ava').style.opacity = sp ? 1 : .25;
+  $('ht').textContent = 'Total: '+S.total+' encounters · '+S.shinies.length+' shiny';
+  $('v1').textContent = sp ? (S.esp[sp]||0) : 0;
+  $('v2').textContent = sp ? (S.dep[sp]||0) : 0;
+  $('mininb').textContent = sp ? (S.dep[sp]||0) : 0;
+  $('v3').textContent = sp ? nbShiny(sp) : 0;
+  const t = sp ? (S.temps[sp]||0) : 0, h=t/3600, vit = h>0.01 ? (S.dep[sp]||0)/h : 0;
+  const est = vit>0 ? '≈ '+Math.max(1,Math.round(TAUX/vit))+' h' : '—';
+  $('sx').textContent = 'Time '+Math.floor(t/3600)+'h'+String(Math.floor(t/60)%60).padStart(2,'0')+' · '+Math.round(vit)+' enc./h · shiny expected '+est+' · session '+S.session;
+  const ph = sp ? phases(sp) : 0; $('sp').textContent = ph ? 'Phases: '+ph : '';
+  // Pokédex
+  $('dex').innerHTML = DEXIDS.map(id=>{ const s=nbShiny(id)>0; return '<div class="dx'+(s?' s':'')+'"><span class="star">★</span><img alt="" src="'+(s?SP[id].h:SP[id].s)+'"><div class="nm">'+SP[id].n+'</div><div class="rc">'+(S.esp[id]? S.esp[id]+' enc.' : '&nbsp;')+'</div></div>'; }).join('');
+  const nb = DEXIDS.filter(id=>nbShiny(id)).length;
+  $('dexSub').textContent = '★ '+nb+' caught as shiny · star = already had it shiny';
+  // galerie
+  const L=[...S.shinies].reverse();
+  $('gal').innerHTML = L.map(s=>'<div class="gc"><img alt="" src="'+SP[s.sp].h+'"><div class="nm">'+SP[s.sp].n+'</div><div class="n">'+s.n+'</div><small'+(s.chasse&&s.chasse!==s.sp?' class="p">PHASE · hunting '+SP[s.chasse].n:'>ENCOUNTERS')+'</small><small>'+s.date+' · Lv. '+s.lv+'</small></div>').join('');
+  if (L.length){ const moy=Math.round(L.reduce((a,s)=>a+s.n,0)/L.length); $('galSub').textContent = L.length+' found · average '+moy+' encounters'; }
+  $('pick').innerHTML = POOL.map(([id])=>'<button data-id="'+id+'"><img alt="" src="'+SP[id].s+'">#'+String(id).padStart(4,'0')+'  '+SP[id].n+(id===S.chasse?'  ◄':'')+'</button>').join('') + '<button data-id="0">Automatic mode</button>';
+}
+
+$('walk').addEventListener('click', ()=>rencontre(false));
+$('force').addEventListener('click', ()=>rencontre(true));
+$('auto').addEventListener('click', e=>{
+  if (autoT){ clearInterval(autoT); autoT=null; e.currentTarget.setAttribute('aria-pressed','false'); e.currentTarget.textContent='Automatic encounters (fast)'; return; }
+  e.currentTarget.setAttribute('aria-pressed','true'); e.currentTarget.textContent='Stop';
+  autoT = setInterval(()=>{ if(!busy) rencontre(false); }, 120);
+});
+$('bMini').addEventListener('click', ()=>$('win').classList.toggle('mini'));
+$('bChoisir').addEventListener('click', ()=>$('pick').classList.toggle('on'));
+$('pick').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; const id=+b.dataset.id; if(id){S.chasse=id;S.verrou=true;} else {S.verrou=false;S.chasse=0;deviner();} $('pick').classList.remove('on'); rendre(); });
+$('bDex').addEventListener('click', ()=>$('pDex').scrollIntoView({behavior:'smooth'}));
+$('bGal').addEventListener('click', ()=>$('pGal').scrollIntoView({behavior:'smooth'}));
+$('cshiny').addEventListener('click', ()=>$('pGal').scrollIntoView({behavior:'smooth'}));
+rendre();
+}
+</script>
+</body>
+</html>

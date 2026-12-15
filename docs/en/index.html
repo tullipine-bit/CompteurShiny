@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shiny Counter</title>
+<meta name="description" content="Shiny Counter: a free Windows tool that automatically counts your encounters and spots shiny Pokémon in melonDS, DeSmuME and Souldew.">
+<link rel="icon" href="../images/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0e1c;--band:#131942;--card:#1a2050;--line:#313c7a;--ink:#eef0ff;--mut:#9aa1cf;--gold:#ffd447;--cyan:#3be3ff;--mag:#ff4fd8}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f4fb;--band:#e3e6f7;--card:#fff;--line:#c9cfea;--ink:#121640;--mut:#555c8a;--gold:#a87c00;--cyan:#0a86a8;--mag:#b8148f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.06;margin:0;font-weight:900}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:18px}
+a{color:var(--cyan)}
+img{max-width:100%;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{background:var(--band);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px}
+.logo svg{width:30px;height:30px}
+nav a{font-weight:800;text-decoration:none}
+</style>
+<nav><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1a1f42" stroke="#ffd447" stroke-width="2"/><path d="M15 6l2.6 7.4L25 16l-7.4 2.6L15 26l-2.6-7.4L5 16l7.4-2.6z" fill="#ffd447"/><path d="M24 5l1 2.5L27.5 8.5 25 9.5 24 12l-1-2.5L20.5 8.5 23 7.5z" fill="#3be3ff"/></svg>Shiny Counter</div>
+  <span style="display:flex;gap:18px;flex-wrap:wrap"><a href="#tuto">Tutorial</a><a href="demo.html">Interactive demo →</a><a href="../" title="Version française" lang="fr">🇫🇷 FR</a></span>
+</div></nav>
+
+<style>
+.hero{background:linear-gradient(160deg,#171e52 0%,#0b0e1c 70%);padding-block:46px 50px;color:#eef0ff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(34px,5.4vw,54px)}
+.hero h1 span{color:#ffd447}
+.hero p.lead{color:#b7bde6;font-size:19px;max-width:52ch;margin:16px 0 26px}
+.dl{text-decoration:none;display:inline-flex;align-items:center;gap:12px;background:linear-gradient(#ffe27a,#ffb92e);color:#1d1400;border:0;border-radius:16px;padding:16px 26px;font:900 20px Nunito,sans-serif;cursor:pointer;box-shadow:0 10px 30px #ffb92e40;min-height:56px}
+.dl:hover{filter:brightness(1.06)}.dl:focus-visible{outline:3px solid #3be3ff;outline-offset:3px}
+.dl svg{width:24px;height:24px}
+.meta{color:#9aa1cf;font-size:14px;margin-top:12px}
+.dlmsg{margin-top:12px;font-size:15px;font-weight:800;min-height:24px}
+.dlmsg.ok{color:#47e38a}.dlmsg.err{color:#ff8aa0}
+.shot{border-radius:18px;box-shadow:0 30px 60px #0009;margin-inline:auto;width:min(100%,460px)}
+</style>
+<header class="hero"><div class="wrap">
+  <div>
+    <h1>Your shinies counted <span>by themselves</span> while you play.</h1>
+    <p class="lead">A small Windows tool that reads your game in melonDS or Souldew: it recognises every wild Pokémon, guesses your hunt, counts the chain and alerts you as soon as a shiny appears.</p>
+    <a class="dl" href="https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/BetaCompteur.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>Download the Shiny Counter</a>
+    <div class="meta">BetaCompteur.zip · 145 KB · Windows 10 and 11 · nothing to install</div>
+    <div class="meta" style="margin-top:8px"><img src="https://img.shields.io/github/downloads/tullipine-bit/CompteurShiny/total?label=downloads&color=ffd447" alt="Number of downloads" height="20"></div>
+    <div class="meta" style="margin-top:14px">Playing in <b>Souldew</b>? <a style="color:#ffd447;font-weight:800" href="https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/CompteurShiny-Souldew.zip">Built-in Souldew version</a> (with the live guide and the Pokémon of your area).</div>
+      </div>
+  <img class="shot" src="../images/en/compteur.webp" alt="The Shiny Counter during a Lillipup hunt: encounters and chain with −1 / +1 buttons, shinies found, odds bar, Choose, Pokédex, My shinies, History and Guide buttons">
+</div></header>
+
+<style>
+.inst{padding-block:50px}
+.inst h2,.feat h2,.compat h2,.help h2{font-size:clamp(26px,3.6vw,38px)}
+.inst>.wrap>p{color:var(--mut);margin:8px 0 22px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:n}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.step::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--gold);color:#1d1400;font-weight:900;font-size:20px;margin-bottom:12px}
+.step h3{font-size:19px;margin-bottom:6px}
+.step p{margin:0;color:var(--mut);font-size:15px}
+.tip{margin-top:16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;padding:14px 18px;font-size:15px}
+</style>
+<section class="inst"><div class="wrap">
+  <h2>Install in 4 steps</h2>
+  <p>Two minutes, and the counter runs next to your game.</p>
+  <div class="steps">
+    <div class="step"><h3>Download</h3><p>Click the golden button at the top of the page and save BetaCompteur.zip.</p></div>
+    <div class="step"><h3>Unzip</h3><p>Right-click the zip → "Extract All…", for example into Documents.</p></div>
+    <div class="step"><h3>Start your game</h3><p>Open melonDS (or DeSmuME) and load your Black 2, White 2 or Boundless Black 2 save.</p></div>
+    <div class="step"><h3>Start the counter</h3><p>Double-click CompteurShiny.exe. Green "Watching your game": you're good to go. Right-click → "Language: English" to switch the app to English.</p></div>
+  </div>
+  <div class="tip"><b>Windows shows "Windows protected your PC"?</b> That's normal for a small unsigned tool: click "More info", then "Run anyway".</div>
+</div></section>
+
+
+<style>
+.tuto{padding-block:50px}
+.tuto>.wrap>p{color:var(--mut);margin:8px 0 22px}
+.tl{display:flex;flex-direction:column;gap:14px;counter-reset:t}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+@media(max-width:860px){.tr{grid-template-columns:minmax(0,1fr)}}
+.tr h3{font-size:21px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.tr h3::before{counter-increment:t;content:counter(t);display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--gold);color:#1d1400;font-size:18px}
+.tr ul{margin:0;padding-left:20px;color:var(--mut);font-size:15px}
+.tr li{margin:4px 0}.tr li b{color:var(--ink)}
+.tr img{border-radius:14px;box-shadow:0 16px 40px #0006;width:100%;max-width:440px;margin-inline:auto;display:block}
+.tr.txt{grid-template-columns:minmax(0,1fr)}
+kbd{font:800 13px Nunito,sans-serif;background:#1e2450;border:1px solid #34408a;border-radius:6px;padding:1px 6px}
+</style>
+<section class="tuto" id="tuto"><div class="wrap">
+  <h2>Tutorial: how to use it</h2>
+  <p>The counter does almost everything by itself. Here is how to get the most out of each button.</p>
+  <div class="tl">
+    <div class="tr"><div><h3>Start the game, then the counter</h3><ul>
+      <li><b>melonDS / DeSmuME</b>: open your game, then double-click <b>CompteurShiny.exe</b>.</li>
+      <li><b>Souldew</b>: run <b>INSTALLER.bat</b> once, then open Souldew: the counter shows up next to the game.</li>
+      <li>Green "Watching your game": it's ready. Right-click → "Language: English" for English, and "Open by itself with my games" to never think about it again. In Souldew, click <b>EN</b> at the top of the counter.</li>
+    </ul></div><img src="../images/en/compteur.webp" alt="The counter window during a hunt" loading="lazy"></div>
+
+    <div class="tr"><div><h3>Choose your hunt</h3><ul>
+      <li>Nothing to do: after <b>3 encounters</b> of the same Pokémon, the counter takes it as your hunt.</li>
+      <li>Or the <b>Choose</b> button: search by name or number, click, then "Hunt this Pokémon".</li>
+      <li>In Souldew, the <b>"This area"</b> filter lists the Pokémon of the place you are in, with their encounter rate.</li>
+    </ul></div><img src="../images/en/zone.webp" alt="The Choose list, filtered on the Pokémon of the area with their rate" loading="lazy"></div>
+
+    <div class="tr txt"><div><h3>Hunt: everything is counted</h3><ul>
+      <li>Every wild battle adds 1 to <b>ENCOUNTERS</b> and to the <b>CHAIN</b>. Trainers and your own Pokémon never count.</li>
+      <li>The bar shows the chance you should already have seen the shiny (1 in 171 with the Shiny Charm, adjustable).</li>
+      <li>Missed one? The <b>−1 / +1</b> buttons fix it. <b>History</b> shows the last 50 encounters.</li>
+      <li>In-game shortcuts (Windows app): <kbd>Ctrl</kbd>+<kbd>F11</kbd> pause, <kbd>Ctrl</kbd>+<kbd>F12</kbd> mini mode.</li>
+    </ul></div></div>
+
+    <div class="tr"><div><h3>The shiny shows up</h3><ul>
+      <li>Golden banner, sound and Windows notification. With <b>No spoil</b>, the alert waits 8 s for the game to show it.</li>
+      <li>A shiny of another species counts as a <b>phase</b>: your chain goes on.</li>
+      <li><b>My shinies</b> keeps every shiny with its encounters, date and level. ✕ or right-click: delete a mistake.</li>
+    </ul></div><img src="../images/en/galerie.webp" alt="The My shinies gallery" loading="lazy"></div>
+
+    <div class="tr"><div><h3>Follow your collection</h3><ul>
+      <li><b>Pokédex</b>: all 1,025 Pokémon, with a star on the ones you got shiny.</li>
+      <li><b>★ My shinies</b> tab: number, encounters, date, and "in my game" if it is in your team.</li>
+    </ul></div><img src="../images/en/pokedex.webp" alt="The Pokédex, My shinies tab" loading="lazy"></div>
+
+    <div class="tr"><div><h3>Never get lost again: the Guide</h3><ul>
+      <li><b>Guide</b> button: the next badge, the level cap, the next step and where to go.</li>
+      <li><b>Souldew</b>: it follows your badges and position live.</li>
+      <li><b>Windows app</b>: pick your <b>.sav</b> save file (next to your game file). It updates every time you save in game.</li>
+      <li>Black 2 / Boundless story up to the League, then <b>Johto</b>: the guide switches by itself as soon as you get there.</li>
+    </ul></div><img src="../images/en/guide.webp" alt="The adventure Guide" loading="lazy"></div>
+
+    <div class="tr txt"><div><h3>Keep your numbers</h3><ul>
+      <li>Windows app: right-click → <b>Back up my numbers</b> / <b>Restore a backup</b>.</li>
+      <li>Souldew: <b>⚙</b> button → 💾 Back up / 📂 Restore. Do it before every Souldew update.</li>
+    </ul></div></div>
+  </div>
+</div></section>
+
+<style>
+.feat{background:var(--band);padding-block:50px;border-block:1px solid var(--line)}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 30px}
+@media(max-width:860px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.f{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.f h3{font-size:19px;margin-bottom:6px}
+.f p{margin:0;color:var(--mut);font-size:15px}
+.f b.c1{color:var(--cyan)}.f b.c2{color:var(--mag)}.f b.c3{color:var(--gold)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
+@media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}}
+.duo figure{margin:0}
+.duo img{border-radius:16px;box-shadow:0 16px 40px #0006;width:100%}
+.duo figcaption{color:var(--mut);font-size:14px;margin-top:8px}
+</style>
+<section class="feat"><div class="wrap">
+  <h2>Everything is automatic</h2>
+  <div class="fgrid">
+    <div class="f"><h3>It recognises every encounter</h3><p>It reads the emulator memory every 0.7 s and identifies the wild Pokémon. Trainers' Pokémon are ignored, and Boundless's own Pokémon are recognised too.</p></div>
+    <div class="f"><h3>It guesses your hunt</h3><p>Three encounters of the same species are enough. It shows <b class="c1">ENCOUNTERS</b>, <b class="c2">CHAIN</b> and <b class="c3">SHINIES FOUND</b>, plus hunting time and encounters per hour.</p></div>
+    <div class="f"><h3>It alerts you</h3><p>Shiny at 1 in 171 (Shiny Charm): golden banner, sound and Windows notification. A shiny of another species counts as a phase, and your chain goes on.</p></div>
+  </div>
+  <div class="duo">
+    <figure><img src="../images/en/galerie.webp" alt="My shinies gallery: one card per shiny with its picture and encounter count"><figcaption>My shinies: every shiny with its picture, encounter count, date and level, plus your records. Example with made-up numbers.</figcaption></figure>
+    <figure><img src="../images/en/pokedex.webp" alt="Pokédex, My shinies tab: number, name, encounters, date and level of each shiny"><figcaption>Pokédex: all 1,025 Pokémon, and the "My shinies" tab with the number, encounters and date of each one. One click starts the hunt.</figcaption></figure>
+  </div>
+</div></section>
+
+<style>
+.compat{padding-block:50px}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+@media(max-width:860px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cg{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.cg small{display:block;color:var(--mut);font-size:14px}
+.cg b{font-size:18px}
+</style>
+<section class="compat"><div class="wrap">
+  <h2>What you need</h2>
+  <div class="cgrid">
+    <div class="cg"><small>System</small><b>Windows 10 or 11</b></div>
+    <div class="cg"><small>Emulator</small><b>melonDS, DeSmuME or Souldew</b></div>
+    <div class="cg"><small>Games</small><b>Black 2, White 2, Boundless Black 2</b></div>
+    <div class="cg"><small>Your game and save</small><b>Never modified</b></div>
+  </div>
+</div></section>
+
+<style>
+.help{padding-block:0 56px}
+.help details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:10px}
+.help summary{font-weight:900;cursor:pointer;min-height:28px}
+.help p{color:var(--mut);margin:8px 0 0;font-size:15px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px;padding-block:22px}
+</style>
+<section class="help"><div class="wrap">
+  <h2>If something doesn't work</h2>
+  <details><summary>"Start melonDS or DeSmuME…" stays on screen</summary><p>The emulator isn't open, or it has another name. Open melonDS: the counter finds it by itself within a few seconds.</p></details>
+  <details><summary>"Load your save (game not found)"</summary><p>You are on the title screen. Load your save: the counter tries again by itself.</p></details>
+  <details><summary>The number doesn't go up in battle</summary><p>Stay a few seconds in the battle. If nothing moves, close and restart the counter, and check that two of them aren't open.</p></details>
+  <details><summary>I want to change the shiny odds or the sound</summary><p>Right-click the window → "Shiny odds of your game". For the sound, put a shiny.wav file next to the program.</p></details>
+  <details><summary>Where are my numbers?</summary><p>In compteur_shiny.txt, next to the program. Keep this file if you move the folder.</p></details>
+</div></section>
+<footer><div class="wrap">Shiny Counter · made by <a href="https://github.com/tullipine-bit" style="color:inherit;font-weight:800">tullipine-bit</a> · © 2026 · personal project, not affiliated with Nintendo, The Pokémon Company or Game Freak. Pokémon images: PokeAPI project.</div></footer>
+
+</body>
+</html>

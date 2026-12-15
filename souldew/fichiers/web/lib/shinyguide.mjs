@@ -4,6 +4,12 @@
 // parties 1 à 15), que Boundless Black 2 garde ; les niveaux max sont ceux de Boundless (shared/hackprofiles.mjs, la
 // documentation du hack). Les lieux sont écrits comme le jeu les affiche (en anglais) pour les reconnaître.
 import { html, useEffect, useState } from '/vendor/htm-preact.mjs';
+import { tr, LANG } from './shinycounter.mjs';
+
+const TYPES_EN = {"Acier": "Steel", "Combat": "Fighting", "Dragon": "Dragon", "Eau": "Water", "Glace": "Ice", "Insecte": "Bug", "Normal": "Normal", "Poison": "Poison", "Sol": "Ground", "Spectre": "Ghost", "Vol": "Flying", "Électrik": "Electric", "Champion": "Champion", "Johto": "Johto"};
+const ty = (t) => (LANG === 'en' ? TYPES_EN[t] || t : t);
+const txt = (s) => (LANG === 'en' && s.en ? s.en : s.txt);
+const bossEn = (b) => (b === 'Ligue de Johto' ? tr(b, 'Johto League') : b);
 
 /**
  * Par nombre de badges : le niveau max, le prochain champion, et les étapes jusqu'à lui. Une étape : `at` = les lieux
@@ -11,71 +17,71 @@ import { html, useEffect, useState } from '/vendor/htm-preact.mjs';
  */
 export const STORY = [
   { cap: 15, boss: 'Cheren', type: 'Normal', where: 'Aspertia City', steps: [
-    { at: ['Aspertia City'], txt: 'Au belvédère, choisis ton starter avec Bianca, puis bats Hugh.' },
-    { at: ['Route 19'], txt: 'Apprends à capturer avec Bianca. Alder t\'emmène ensuite plus loin.' },
-    { at: ['Floccesy Town'], txt: 'Alder te dit que Hugh est parti sur la Route 20.' },
-    { at: ['Floccesy Ranch', 'Route 20'], txt: 'Bats Hugh et retrouve le Herdier caché par la Team Plasma.' },
-    { at: ['Floccesy Town'], txt: 'Bats les deux élèves chez Alder : l\'arène rouvre.' },
-    { at: ['Aspertia City'], txt: 'Entre dans l\'arène par l\'École des Dresseurs et bats Cheren.' },
+    { at: ['Aspertia City'], txt: 'Au belvédère, choisis ton starter avec Bianca, puis bats Hugh.', en: 'At the Lookout, pick your starter with Bianca, then beat Hugh.' },
+    { at: ['Route 19'], txt: 'Apprends à capturer avec Bianca. Alder t\'emmène ensuite plus loin.', en: 'Learn to catch Pokémon with Bianca. Alder then takes you further.' },
+    { at: ['Floccesy Town'], txt: 'Alder te dit que Hugh est parti sur la Route 20.', en: 'Alder tells you Hugh went to Route 20.' },
+    { at: ['Floccesy Ranch', 'Route 20'], txt: 'Bats Hugh et retrouve le Herdier caché par la Team Plasma.', en: 'Beat Hugh and find the Herdier hidden by Team Plasma.' },
+    { at: ['Floccesy Town'], txt: 'Bats les deux élèves chez Alder : l\'arène rouvre.', en: 'Beat the two students at Alder\'s house: the Gym reopens.' },
+    { at: ['Aspertia City'], txt: 'Entre dans l\'arène par l\'École des Dresseurs et bats Cheren.', en: 'Enter the Gym through the Trainers\' School and beat Cheren.' },
   ] },
   { cap: 21, boss: 'Roxie', type: 'Poison', where: 'Virbank City', steps: [
-    { at: ['Floccesy Town'], txt: 'Bianca améliore ton Pokédex.' },
-    { at: ['Route 20'], txt: 'Cheren te donne des Baies Pêcha. Continue vers Virbank City.' },
-    { at: ['Virbank Complex'], txt: 'Bats les ouvriers pour la CT Éclate-Roc.', opt: true },
-    { at: ['Virbank City'], txt: 'Dans l\'arène, coupe la musique (Nicky, Billy Jo) puis bats Roxie.' },
+    { at: ['Floccesy Town'], txt: 'Bianca améliore ton Pokédex.', en: 'Bianca upgrades your Pokédex.' },
+    { at: ['Route 20'], txt: 'Cheren te donne des Baies Pêcha. Continue vers Virbank City.', en: 'Cheren gives you Pecha Berries. Head on to Virbank City.' },
+    { at: ['Virbank Complex'], txt: 'Bats les ouvriers pour la CT Éclate-Roc.', en: 'Beat the workers for TM Rock Smash.', opt: true },
+    { at: ['Virbank City'], txt: 'Dans l\'arène, coupe la musique (Nicky, Billy Jo) puis bats Roxie.', en: 'In the Gym, stop the music (Nicky, Billy Jo), then beat Roxie.' },
   ] },
   { cap: 28, boss: 'Burgh', type: 'Insecte', where: 'Castelia City', steps: [
-    { at: ['Virbank City'], txt: 'Un dénicheur de talents t\'invite aux Pokéstar Studios, au nord.' },
-    { at: ['Pokéstar Studios'], txt: 'Tourne le film avec Brycen, puis retourne au quai de Virbank.' },
-    { at: ['Virbank City'], txt: 'Au quai, bats la Team Plasma avec Roxie et Hugh (CS01 Coupe).' },
-    { at: ['Route 20'], txt: 'Bats le sbire Plasma dans la clairière au sud, puis retourne au quai.' },
-    { at: ['Virbank City'], txt: 'Prends le bateau de Hugh pour Castelia City.' },
-    { at: ['Castelia City'], txt: 'L\'arène est fermée : suis Iris jusqu\'à Thumb Pier et descends aux égouts.' },
-    { at: ['Castelia Sewers'], txt: 'Suis Hugh et chasse la Team Plasma.' },
-    { at: ['Castelia City'], txt: 'Bats Burgh dans l\'arène de Gym Street.' },
+    { at: ['Virbank City'], txt: 'Un dénicheur de talents t\'invite aux Pokéstar Studios, au nord.', en: 'A talent scout invites you to Pokéstar Studios, to the north.' },
+    { at: ['Pokéstar Studios'], txt: 'Tourne le film avec Brycen, puis retourne au quai de Virbank.', en: 'Shoot the movie with Brycen, then go back to the Virbank pier.' },
+    { at: ['Virbank City'], txt: 'Au quai, bats la Team Plasma avec Roxie et Hugh (CS01 Coupe).', en: 'At the pier, beat Team Plasma with Roxie and Hugh (HM01 Cut).' },
+    { at: ['Route 20'], txt: 'Bats le sbire Plasma dans la clairière au sud, puis retourne au quai.', en: 'Beat the Plasma Grunt in the southern clearing, then go back to the pier.' },
+    { at: ['Virbank City'], txt: 'Prends le bateau de Hugh pour Castelia City.', en: 'Take Hugh\'s boat to Castelia City.' },
+    { at: ['Castelia City'], txt: 'L\'arène est fermée : suis Iris jusqu\'à Thumb Pier et descends aux égouts.', en: 'The Gym is closed: follow Iris to Thumb Pier and go down into the sewers.' },
+    { at: ['Castelia Sewers'], txt: 'Suis Hugh et chasse la Team Plasma.', en: 'Follow Hugh and chase Team Plasma away.' },
+    { at: ['Castelia City'], txt: 'Bats Burgh dans l\'arène de Gym Street.', en: 'Beat Burgh in the Gym on Gym Street.' },
   ] },
   { cap: 34, boss: 'Elesa', type: 'Électrik', where: 'Nimbasa City', steps: [
-    { at: ['Route 4'], txt: 'Bianca te donne le Cherch\'Objet. Bats Colress pour passer.' },
-    { at: ['Desert Resort', 'Relic Castle'], txt: 'Désert et Château Enfoui.', opt: true },
-    { at: ['Join Avenue'], txt: 'Traverse vers Nimbasa City.' },
-    { at: ['Nimbasa City'], txt: 'Duo contre Ingo et Emmet, aide Hugh contre la Team Plasma, puis bats Elesa.' },
+    { at: ['Route 4'], txt: 'Bianca te donne le Cherch\'Objet. Bats Colress pour passer.', en: 'Bianca gives you the Dowsing Machine. Beat Colress to get through.' },
+    { at: ['Desert Resort', 'Relic Castle'], txt: 'Désert et Château Enfoui.', en: 'Desert Resort and Relic Castle.', opt: true },
+    { at: ['Join Avenue'], txt: 'Traverse vers Nimbasa City.', en: 'Go through to Nimbasa City.' },
+    { at: ['Nimbasa City'], txt: 'Duo contre Ingo et Emmet, aide Hugh contre la Team Plasma, puis bats Elesa.', en: 'Double battle against Ingo and Emmet, help Hugh against Team Plasma, then beat Elesa.' },
   ] },
   { cap: 38, boss: 'Clay', type: 'Sol', where: 'Driftveil City', steps: [
-    { at: ['Route 5'], txt: 'Bianca te donne la CS02 Vol. Bats le motard Charles pour passer.' },
-    { at: ['Driftveil Drawbridge'], txt: 'Traverse le pont.' },
-    { at: ['Driftveil City'], txt: 'Suis l\'ancien Plasma (Rood, Zorua), puis bats Clay.' },
+    { at: ['Route 5'], txt: 'Bianca te donne la CS02 Vol. Bats le motard Charles pour passer.', en: 'Bianca gives you HM02 Fly. Beat Biker Charles to get through.' },
+    { at: ['Driftveil Drawbridge'], txt: 'Traverse le pont.', en: 'Cross the bridge.' },
+    { at: ['Driftveil City'], txt: 'Suis l\'ancien Plasma (Rood, Zorua), puis bats Clay.', en: 'Follow the former Plasma member (Rood, Zorua), then beat Clay.' },
   ] },
   { cap: 45, boss: 'Skyla', type: 'Vol', where: 'Mistralton City', steps: [
-    { at: ['Driftveil City', 'Pokémon World Tournament', 'PWT'], txt: 'Gagne le Pokémon World Tournament (sud de la ville), puis va au quai sud.' },
-    { at: ['Plasma Frigate'], txt: 'Monte à bord avec Hugh et Cheren et bats les sbires.' },
-    { at: ['Route 6'], txt: 'Cheren te donne la CS03 Surf.' },
-    { at: ['Mistralton Cave', 'Relic Passage'], txt: 'Grotte Chênesquelette et Passage Antique.', opt: true },
-    { at: ['Chargestone Cave'], txt: 'Traverse la grotte.' },
-    { at: ['Mistralton City', 'Route 7', 'Celestial Tower'], txt: 'Passe par la Route 7 et la Tour Céleste, puis bats Skyla.' },
+    { at: ['Driftveil City', 'Pokémon World Tournament', 'PWT'], txt: 'Gagne le Pokémon World Tournament (sud de la ville), puis va au quai sud.', en: 'Win the Pokémon World Tournament (south of the city), then go to the south pier.' },
+    { at: ['Plasma Frigate'], txt: 'Monte à bord avec Hugh et Cheren et bats les sbires.', en: 'Board with Hugh and Cheren and beat the grunts.' },
+    { at: ['Route 6'], txt: 'Cheren te donne la CS03 Surf.', en: 'Cheren gives you HM03 Surf.' },
+    { at: ['Mistralton Cave', 'Relic Passage'], txt: 'Grotte Chênesquelette et Passage Antique.', en: 'Mistralton Cave and Relic Passage.', opt: true },
+    { at: ['Chargestone Cave'], txt: 'Traverse la grotte.', en: 'Go through the cave.' },
+    { at: ['Mistralton City', 'Route 7', 'Celestial Tower'], txt: 'Passe par la Route 7 et la Tour Céleste, puis bats Skyla.', en: 'Go through Route 7 and Celestial Tower, then beat Skyla.' },
   ] },
   { cap: 53, boss: 'Drayden', type: 'Dragon', where: 'Opelucid City', steps: [
-    { at: ['Lentimas Town'], txt: 'Juniper t\'envoie voir Drayden. Va vers l\'est.' },
-    { at: ['Reversal Mountain', 'Strange House'], txt: 'Traverse la montagne avec Bianca.' },
-    { at: ['Undella Town', 'Undella Bay'], txt: 'Continue vers la Route 13.' },
-    { at: ['Lacunosa Town', 'Route 13'], txt: 'Écoute la légende, puis bats Zinzolin avec Hugh.' },
-    { at: ['Route 12', 'Village Bridge', 'Route 11'], txt: 'Routes 12 et 11 jusqu\'à Opelucid City.' },
-    { at: ['Opelucid City'], txt: 'Iris t\'envoie t\'entraîner sur la Route 9.' },
-    { at: ['Route 9', 'Shopping Mall Nine'], txt: 'Entraîne-toi, puis reviens à Opelucid City.' },
-    { at: ['Opelucid City'], txt: 'Bats Drayden.' },
+    { at: ['Lentimas Town'], txt: 'Juniper t\'envoie voir Drayden. Va vers l\'est.', en: 'Juniper sends you to see Drayden. Head east.' },
+    { at: ['Reversal Mountain', 'Strange House'], txt: 'Traverse la montagne avec Bianca.', en: 'Cross the mountain with Bianca.' },
+    { at: ['Undella Town', 'Undella Bay'], txt: 'Continue vers la Route 13.', en: 'Head on to Route 13.' },
+    { at: ['Lacunosa Town', 'Route 13'], txt: 'Écoute la légende, puis bats Zinzolin avec Hugh.', en: 'Listen to the legend, then beat Zinzolin with Hugh.' },
+    { at: ['Route 12', 'Village Bridge', 'Route 11'], txt: 'Routes 12 et 11 jusqu\'à Opelucid City.', en: 'Routes 12 and 11 to Opelucid City.' },
+    { at: ['Opelucid City'], txt: 'Iris t\'envoie t\'entraîner sur la Route 9.', en: 'Iris sends you to train on Route 9.' },
+    { at: ['Route 9', 'Shopping Mall Nine'], txt: 'Entraîne-toi, puis reviens à Opelucid City.', en: 'Train, then come back to Opelucid City.' },
+    { at: ['Opelucid City'], txt: 'Bats Drayden.', en: 'Beat Drayden.' },
   ] },
   { cap: 58, boss: 'Marlon', type: 'Eau', where: 'Humilau City', steps: [
-    { at: ['Opelucid City'], txt: 'La Team Plasma attaque la ville.' },
-    { at: ['Marine Tube', 'Route 9'], txt: 'Prends le tunnel sous-marin jusqu\'à Humilau City.' },
-    { at: ['Humilau City'], txt: 'Retrouve Hugh, puis bats Marlon.' },
+    { at: ['Opelucid City'], txt: 'La Team Plasma attaque la ville.', en: 'Team Plasma attacks the city.' },
+    { at: ['Marine Tube', 'Route 9'], txt: 'Prends le tunnel sous-marin jusqu\'à Humilau City.', en: 'Take the Marine Tube to Humilau City.' },
+    { at: ['Humilau City'], txt: 'Retrouve Hugh, puis bats Marlon.', en: 'Meet Hugh, then beat Marlon.' },
   ] },
   { cap: 74, boss: 'Iris', type: 'Champion', where: 'Pokémon League', steps: [
-    { at: ['Route 22', 'Humilau City'], txt: 'Va voir Terrakion, puis reviens à Humilau.' },
-    { at: ['Seaside Cave', 'Route 21'], txt: 'Utilise Force et la machine de Colress pour passer.' },
-    { at: ['Plasma Frigate'], txt: 'Avec Hugh, bats Zinzolin au poste de commande.' },
-    { at: ['Giant Chasm'], txt: 'Affronte la Team Plasma jusqu\'au bout.' },
-    { at: ['Route 23'], txt: 'Bats Benjamin et résous le puzzle de rochers.' },
-    { at: ['Victory Road'], txt: 'Monte jusqu\'à la Ligue (8 badges nécessaires).' },
-    { at: ['Pokémon League'], txt: 'Bats le Conseil 4, puis Iris.' },
+    { at: ['Route 22', 'Humilau City'], txt: 'Va voir Terrakion, puis reviens à Humilau.', en: 'Go see Terrakion, then come back to Humilau.' },
+    { at: ['Seaside Cave', 'Route 21'], txt: 'Utilise Force et la machine de Colress pour passer.', en: 'Use Strength and the Colress Machine to get through.' },
+    { at: ['Plasma Frigate'], txt: 'Avec Hugh, bats Zinzolin au poste de commande.', en: 'With Hugh, beat Zinzolin in the command room.' },
+    { at: ['Giant Chasm'], txt: 'Affronte la Team Plasma jusqu\'au bout.', en: 'Face Team Plasma to the very end.' },
+    { at: ['Route 23'], txt: 'Bats Benjamin et résous le puzzle de rochers.', en: 'Beat Benjamin and solve the boulder puzzle.' },
+    { at: ['Victory Road'], txt: 'Monte jusqu\'à la Ligue (8 badges nécessaires).', en: 'Climb up to the League (8 badges needed).' },
+    { at: ['Pokémon League'], txt: 'Bats le Conseil 4, puis Iris.', en: 'Beat the Elite Four, then Iris.' },
   ] },
   // Johto (Boundless Black 2, après la Ligue) : l'ordre des arènes de HeartGold/SoulSilver – les champions de la
   // documentation du hack, dans cet ordre (Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair) ; les lieux
@@ -83,23 +89,23 @@ export const STORY = [
   // le guide avance par les lieux, pas par les badges (ceux de Johto ne sont pas lus).
   { johto: true, cap: null, boss: 'Johto', type: 'Johto', where: 'Johto', steps: [
     { at: ['New Bark Town', 'Route 29', 'Cherrygrove City', 'Route 30', 'Route 31', 'Dark Cave', 'Violet City', 'Sprout Tower', 'Ruins of Alph'],
-      boss: 'Falkner', type: 'Vol', where: 'Violet City', txt: 'Va jusqu\'à Violet City et bats Falkner (Vol).' },
+      boss: 'Falkner', type: 'Vol', where: 'Violet City', txt: 'Va jusqu\'à Violet City et bats Falkner (Vol).', en: 'Go to Violet City and beat Falkner (Flying).' },
     { at: ['Route 32', 'Union Cave', 'Route 33', 'Azalea Town', 'Slowpoke Well'],
-      boss: 'Bugsy', type: 'Insecte', where: 'Azalea Town', txt: 'Route 32 et Union Cave jusqu\'à Azalea Town : chasse la Team Rocket du Slowpoke Well, puis bats Bugsy.' },
+      boss: 'Bugsy', type: 'Insecte', where: 'Azalea Town', txt: 'Route 32 et Union Cave jusqu\'à Azalea Town : chasse la Team Rocket du Slowpoke Well, puis bats Bugsy.', en: 'Route 32 and Union Cave to Azalea Town: drive Team Rocket out of Slowpoke Well, then beat Bugsy.' },
     { at: ['Ilex Forest', 'Ilex Forest Gate', 'Route 34', 'Goldenrod City'],
-      boss: 'Whitney', type: 'Normal', where: 'Goldenrod City', txt: 'Traverse Ilex Forest et la Route 34 jusqu\'à Goldenrod City, puis bats Whitney.' },
+      boss: 'Whitney', type: 'Normal', where: 'Goldenrod City', txt: 'Traverse Ilex Forest et la Route 34 jusqu\'à Goldenrod City, puis bats Whitney.', en: 'Go through Ilex Forest and Route 34 to Goldenrod City, then beat Whitney.' },
     { at: ['Route 35', 'National Park', 'Route 36', 'Route 37', 'Ecruteak City', 'Burned Tower', 'Bell Tower'],
-      boss: 'Morty', type: 'Spectre', where: 'Ecruteak City', txt: 'Routes 35 à 37 jusqu\'à Ecruteak City (Burned Tower), puis bats Morty.' },
+      boss: 'Morty', type: 'Spectre', where: 'Ecruteak City', txt: 'Routes 35 à 37 jusqu\'à Ecruteak City (Burned Tower), puis bats Morty.', en: 'Routes 35 to 37 to Ecruteak City (Burned Tower), then beat Morty.' },
     { at: ['Route 38', 'Route 39', 'Olivine Lighthouse', 'Route 40', 'Route 41', 'Whirl Islands', 'Cianwood City'],
-      boss: 'Chuck', type: 'Combat', where: 'Cianwood City', txt: 'Va à Olivine City (Jasmine est au phare), traverse la mer jusqu\'à Cianwood City et bats Chuck.' },
+      boss: 'Chuck', type: 'Combat', where: 'Cianwood City', txt: 'Va à Olivine City (Jasmine est au phare), traverse la mer jusqu\'à Cianwood City et bats Chuck.', en: 'Go to Olivine City (Jasmine is at the lighthouse), cross the sea to Cianwood City and beat Chuck.' },
     { at: ['Olivine City', 'Olivine Lighthouse'], after: 'Cianwood City',
-      boss: 'Jasmine', type: 'Acier', where: 'Olivine City', txt: 'Rapporte le remède de Cianwood au phare, puis bats Jasmine à Olivine City.' },
+      boss: 'Jasmine', type: 'Acier', where: 'Olivine City', txt: 'Rapporte le remède de Cianwood au phare, puis bats Jasmine à Olivine City.', en: 'Bring the medicine from Cianwood to the lighthouse, then beat Jasmine in Olivine City.' },
     { at: ['Route 42', 'Mt. Mortar', 'Mahogany Town', 'Lake of Rage', 'Route 43'],
-      boss: 'Pryce', type: 'Glace', where: 'Mahogany Town', txt: 'Route 42 jusqu\'à Mahogany Town et au Lake of Rage, puis bats Pryce.' },
+      boss: 'Pryce', type: 'Glace', where: 'Mahogany Town', txt: 'Route 42 jusqu\'à Mahogany Town et au Lake of Rage, puis bats Pryce.', en: 'Route 42 to Mahogany Town and the Lake of Rage, then beat Pryce.' },
     { at: ['Route 44', 'Ice Path', 'Blackthorn City', 'Dragon\'s Den'],
-      boss: 'Clair', type: 'Dragon', where: 'Blackthorn City', txt: 'Route 44 et Ice Path jusqu\'à Blackthorn City, puis bats Clair.' },
+      boss: 'Clair', type: 'Dragon', where: 'Blackthorn City', txt: 'Route 44 et Ice Path jusqu\'à Blackthorn City, puis bats Clair.', en: 'Route 44 and Ice Path to Blackthorn City, then beat Clair.' },
     { at: ['Route 45', 'Route 46', 'Route 27', 'Route 26', 'Tohjo Falls', 'Indigo Plateau', 'Route 28'],
-      boss: 'Ligue de Johto', type: 'Champion', where: 'Indigo Plateau', txt: 'Routes 26 et 27 puis Victory Road jusqu\'à l\'Indigo Plateau : bats la Ligue de Johto.' },
+      boss: 'Ligue de Johto', type: 'Champion', where: 'Indigo Plateau', txt: 'Routes 26 et 27 puis Victory Road jusqu\'à l\'Indigo Plateau : bats la Ligue de Johto.', en: 'Routes 26 and 27, then Victory Road to the Indigo Plateau: beat the Johto League.' },
   ] },
 ];
 const JOHTO = STORY.length - 1;
@@ -139,10 +145,10 @@ export function GuidePanel({ counter, badges, place, team, rom = null, zone = nu
   // l'histoire de Black 2 / White 2 seulement (Boundless Black 2 compris) : un autre jeu n'a pas ces étapes
   const family = rom?.data?.family;
   if (family && family !== 'b2w2') {
-    return html`<div class="panel gd"><h3>Guide</h3><div class="empty">Le guide suit l'histoire de Pokémon Black 2 / White 2 (et Boundless Black 2). Il n'est pas disponible pour ce jeu.</div></div>`;
+    return html`<div class="panel gd"><h3>Guide</h3><div class="empty">${tr('Le guide suit l\'histoire de Pokémon Black 2 / White 2 (et Boundless Black 2). Il n\'est pas disponible pour ce jeu.', 'The guide follows the story of Pokémon Black 2 / White 2 (and Boundless Black 2). It is not available for this game.')}</div></div>`;
   }
   if (!Number.isInteger(badges)) {
-    return html`<div class="panel gd"><h3>Guide</h3><div class="empty">Lance ta partie : le guide suit tes badges et le lieu où tu es.</div></div>`;
+    return html`<div class="panel gd"><h3>Guide</h3><div class="empty">${tr('Lance ta partie : le guide suit tes badges et le lieu où tu es.', 'Start your game: the guide follows your badges and where you are.')}</div></div>`;
   }
   const g0 = counter.d.guide;
   const want = johto || (g0?.seg === JOHTO && badges >= 8) ? JOHTO : Math.min(badges, UNOVA_LAST);
@@ -162,37 +168,37 @@ export function GuidePanel({ counter, badges, place, team, rom = null, zone = nu
   return html`<div class="panel gd">
     <div class="ghead">
       <h3>Guide${jo ? html` <span class="gj">Johto</span>` : ''}</h3>
-      <div class="gbad" title=${jo ? `${nb} arène(s) de Johto passée(s) sur 8` : `${Math.min(badges, 8)} badge(s) sur 8`}>
+      <div class="gbad" title=${jo ? tr(`${nb} arène(s) de Johto passée(s) sur 8`, `${nb} of 8 Johto Gyms done`) : tr(`${Math.min(badges, 8)} badge(s) sur 8`, `${Math.min(badges, 8)} of 8 badges`)}>
         ${Array.from({ length: 8 }, (_, i) => html`<span key=${i} class=${i < nb ? 'on' : ''}></span>`)}
       </div>
     </div>
 
     <div class="gobj">
       <div>
-        <small>${jo ? (champ ? 'OBJECTIF FINAL DE JOHTO' : `BADGE DE JOHTO ${g.step + 1}`) : champ ? 'OBJECTIF FINAL' : `BADGE ${badges + 1}`}</small>
-        <b>${jo ? (champ ? 'Ligue de Johto' : `${cur.boss} · ${cur.type}`) : champ ? 'Ligue Pokémon · Iris' : `${S.boss} · ${S.type}`}</b>
+        <small>${jo ? (champ ? tr('OBJECTIF FINAL DE JOHTO', 'FINAL JOHTO GOAL') : tr(`BADGE DE JOHTO ${g.step + 1}`, `JOHTO BADGE ${g.step + 1}`)) : champ ? tr('OBJECTIF FINAL', 'FINAL GOAL') : `BADGE ${badges + 1}`}</small>
+        <b>${jo ? (champ ? tr('Ligue de Johto', 'Johto League') : `${cur.boss} · ${ty(cur.type)}`) : champ ? tr('Ligue Pokémon · Iris', 'Pokémon League · Iris') : `${S.boss} · ${ty(S.type)}`}</b>
         <span class="gw">${jo ? cur.where : champ ? 'Victory Road' : S.where}</span>
       </div>
-      ${cap != null ? html`<div class=${`gcap${over ? ' over' : ''}`} title=${over ? 'Au-dessus du niveau max, ton Pokémon ne gagne plus d\'expérience' : 'Niveau max avant ce combat'}>
-        <small>NIV. MAX</small><b>${cap}</b>${top ? html`<span>${over ? '⚠ ' : ''}toi : ${top}</span>` : ''}
-      </div>` : top ? html`<div class="gcap"><small>TON ÉQUIPE</small><b>${top}</b><span>niv. max</span></div>` : ''}
+      ${cap != null ? html`<div class=${`gcap${over ? ' over' : ''}`} title=${over ? tr('Au-dessus du niveau max, ton Pokémon ne gagne plus d\'expérience', 'Above the level cap, your Pokémon gains no more experience') : tr('Niveau max avant ce combat', 'Level cap before this battle')}>
+        <small>${tr('NIV. MAX', 'LEVEL CAP')}</small><b>${cap}</b>${top ? html`<span>${over ? '⚠ ' : ''}${tr('toi', 'you')} : ${top}</span>` : ''}
+      </div>` : top ? html`<div class="gcap"><small>${tr('TON ÉQUIPE', 'YOUR TEAM')}</small><b>${top}</b><span>${tr('niv. max', 'top level')}</span></div>` : ''}
     </div>
 
     <div class="gnext">
-      <div class="gtop"><small>À FAIRE MAINTENANT</small><span class="gn">${g.step + 1} / ${n}</span></div>
+      <div class="gtop"><small>${tr('À FAIRE MAINTENANT', 'DO THIS NOW')}</small><span class="gn">${g.step + 1} / ${n}</span></div>
       <span class="gplace">📍 ${jo ? next.where : next.at[0]}</span>
-      <div class="gtxt">${next.txt}</div>
+      <div class="gtxt">${txt(next)}</div>
       <div class="gprog"><i style=${`width:${(g.step / n) * 100}%`}></i></div>
     </div>
 
-    <button class="gall" onClick=${() => setAll(!all)}>${all ? 'Masquer les étapes' : (jo ? `Voir les ${n} étapes de Johto` : `Voir les ${n} étapes jusqu'au badge`)} ${all ? '▴' : '▾'}</button>
+    <button class="gall" onClick=${() => setAll(!all)}>${all ? tr('Masquer les étapes', 'Hide the steps') : (jo ? tr(`Voir les ${n} étapes de Johto`, `See the ${n} Johto steps`) : tr(`Voir les ${n} étapes jusqu'au badge`, `See the ${n} steps to the badge`))} ${all ? '▴' : '▾'}</button>
     ${all && html`<ol class="gl">${S.steps.map((s, i) => html`<li key=${i} class=${i < g.step ? 'ok' : i === g.step ? 'cur' : ''}>
         <span class="dot">${i < g.step ? '✓' : i + 1}</span>
-        <div><b>${jo ? `${s.where} · ${s.boss}` : s.at[0]}${s.opt ? html` <em>facultatif</em>` : ''}</b><span>${s.txt}</span></div></li>`)}</ol>`}
+        <div><b>${jo ? `${s.where} · ${bossEn(s.boss)}` : s.at[0]}${s.opt ? html` <em>${tr('facultatif', 'optional')}</em>` : ''}</b><span>${txt(s)}</span></div></li>`)}</ol>`}
 
-    ${jo ? html`<div class="gfoot">Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. Le guide avance avec les lieux où tu vas. Après les 8 badges, d'après des joueurs : ticket de bateau à Violet City, puis bateau d'Olivine City vers Kanto.</div>`
-      : badges >= 8 && html`<div class="gfoot">Après la Ligue, Boundless ouvre Johto : le guide passe à Johto dès que tu y arrives.</div>`}
-    ${place && html`<div class="gfoot">Tu es à <b>${place}</b> · le guide avance tout seul</div>`}
+    ${jo ? html`<div class="gfoot">${tr('Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. Le guide avance avec les lieux où tu vas. Après les 8 badges, d\'après des joueurs : ticket de bateau à Violet City, puis bateau d\'Olivine City vers Kanto.', 'Johto: HeartGold/SoulSilver Gym order, Boundless may change it. The guide moves on with the places you visit. After the 8 badges, according to players: get the boat ticket in Violet City, then take the boat from Olivine City to Kanto.')}</div>`
+      : badges >= 8 && html`<div class="gfoot">${tr('Après la Ligue, Boundless ouvre Johto : le guide passe à Johto dès que tu y arrives.', 'After the League, Boundless opens Johto: the guide switches to Johto as soon as you get there.')}</div>`}
+    ${place && html`<div class="gfoot">${tr('Tu es à', 'You are at')} <b>${place}</b> · ${tr('le guide avance tout seul', 'the guide moves on by itself')}</div>`}
   </div>`;
 }
 

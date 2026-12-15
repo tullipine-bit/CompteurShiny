@@ -10,6 +10,12 @@ import { wildBattle } from './missed.mjs';
 import { GuidePanel, GUIDE_CSS } from './shinyguide.mjs';
 
 const KEY = 'souldew.shinyCounter.v1';
+/** La langue de l'affichage ('fr' | 'en') : le réglage du compteur (bouton FR/EN), gardé avec ses chiffres. */
+export let LANG = 'fr';
+export const setLang = (l) => { LANG = l === 'en' ? 'en' : 'fr'; };
+/** Le texte dans la langue choisie. */
+export const tr = (fr, en) => (LANG === 'en' ? en : fr);
+const LOC = () => (LANG === 'en' ? 'en-GB' : 'fr-FR');
 /** Lectures « sauvage » qu'il faut avant de compter un combat (une lecture isolée ne décide rien). */
 const READS = 2;
 /** Rencontres de la même espèce, parmi les dernières, pour deviner la chasse. */
@@ -30,6 +36,7 @@ export class ShinyCounter {
     try {
       const raw = storage?.getItem(KEY);
       if (raw) this.d = { ...vide(), ...JSON.parse(raw) };
+      setLang(this.d.lang);
     } catch { /* stockage indisponible : on compte quand même, sans garder */ }
     // (une fois : le joueur a le Charme Chroma – Boundless 1 sur 171)
     if (!this.d.charme171) { this.d.charme171 = 1; this.d.taux = 171; this.save(); }
@@ -141,6 +148,8 @@ export class ShinyCounter {
 
   toggle(k) { this.d[k] = !this.d[k]; this.save(); this.changed(); }
 
+  setLanguage(l) { this.d.lang = l === 'en' ? 'en' : 'fr'; setLang(this.d.lang); this.save(); this.changed(); }
+
   /** L'équipe lue par souldew : ses Pokémon shiny sont « dans ma partie » (gardés même après les avoir rangés). */
   noteParty(team) {
     let add = false;
@@ -224,8 +233,8 @@ export class ShinyCounter {
       // une notification Windows aussi (utile quand souldew est derrière une autre fenêtre)
       try {
         if (!this.d.nonotif && globalThis.Notification) {
-          const nm = speciesName(hit.species, 'fr');
-          const body = hit.phase ? `PHASE : ${nm} shiny (chasse : ${speciesName(hit.chasse, 'fr')})` : `${nm} shiny après ${hit.n} rencontre(s) !`;
+          const nm = speciesName(hit.species, LANG);
+          const body = hit.phase ? tr(`PHASE : ${nm} shiny (chasse : ${speciesName(hit.chasse, LANG)})`, `PHASE: shiny ${nm} (hunting ${speciesName(hit.chasse, LANG)})`) : tr(`${nm} shiny après ${hit.n} rencontre(s) !`, `Shiny ${nm} after ${hit.n} encounter(s)!`);
           const send = () => new Notification('✦ SHINY ! ✦', { body, silent: true });
           if (Notification.permission === 'granted') send();
           else if (Notification.permission !== 'denied') Notification.requestPermission().then((p) => { if (p === 'granted') send(); });
@@ -240,7 +249,8 @@ export class ShinyCounter {
 
 // ---- les Pokémon de la zone (les tables de rencontres de la ROM : shared/live/romloc.mjs gen5Encounters) ---------------
 
-const METHODS = ['Herbe', 'Herbe sombre', 'Herbe bruissante', 'Surf', 'Surf (remous)', 'Pêche', 'Pêche (remous)'];
+const METHODS_FR = ['Herbe', 'Herbe sombre', 'Herbe bruissante', 'Surf', 'Surf (remous)', 'Pêche', 'Pêche (remous)'];
+const METHODS_EN = ['Grass', 'Dark grass', 'Rustling grass', 'Surf', 'Surf (ripples)', 'Fishing', 'Fishing (ripples)'];
 
 /**
  * Où est le joueur et qui vit là : `here` = { id (lieu), map (zone) } (shared/live/location.mjs readB2W2), `rom` =
@@ -269,6 +279,7 @@ export function zoneMons(here, rom) {
     const mons = by.get(m).sort((a, b) => b.p - a.p);
     const sig = mons.map((x) => `${x.id}/${x.form}/${x.p}`).join(',');
     const same = groups.find((g) => g.sig === sig);
+    const METHODS = LANG === 'en' ? METHODS_EN : METHODS_FR;
     if (same) same.label += ` · ${METHODS[m].toLowerCase()}`;
     else groups.push({ label: METHODS[m] || '?', sig, mons });
   }
@@ -281,7 +292,11 @@ const CSS = `
 .scx{background:linear-gradient(#181e48,#0a0c1c);border:2px solid #34469a;border-radius:16px;padding:14px;color:#e9ecff;transition:border-color .2s,box-shadow .2s;position:relative;margin-top:8px;font-family:Nunito,"Segoe UI",system-ui,sans-serif;line-height:1.4}
 .scx *{box-sizing:border-box;min-width:0}
 .scx.flash{border-color:#ffd447;box-shadow:0 0 26px #ffd44788}
-.scx .wtitle{display:flex;justify-content:space-between;color:#8c93c4;font-size:13px;margin:-4px 0 8px}
+.scx .wtitle{display:flex;justify-content:space-between;align-items:center;color:#8c93c4;font-size:13px;margin:-4px 0 8px}
+.scx .lg{display:inline-flex;margin-left:8px;border:1px solid #34408a;border-radius:999px;overflow:hidden;vertical-align:middle}
+.scx .lg button{font:inherit;font-size:11px;font-weight:900;background:transparent;color:#8c93c4;border:0;padding:2px 8px;cursor:pointer}
+.scx .lg button.on{background:#3be3ff;color:#00222c}
+.scx .lg.big{margin:0 0 6px;align-self:flex-start}.scx .lg.big button{font-size:13px;padding:5px 12px}
 .scx .head{display:flex;gap:14px;align-items:center}
 .scx .ava{width:96px;height:96px;flex:none;border-radius:50%;background:#3be3ff30;border:2px solid #3be3ffcc;display:grid;place-items:center;overflow:visible}
 .scx.flash .ava{background:#ffd44770;border-color:#ffd447}
@@ -378,7 +393,7 @@ function useCss() {
 }
 
 const fmtDate = (iso) => {
-  try { const d = new Date(iso); return `${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`; } catch { return ''; }
+  try { const d = new Date(iso); return `${d.toLocaleDateString(LOC())} ${d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })}`; } catch { return ''; }
 };
 
 /** La fenêtre du compteur, dans la carte « lieu » de souldew. */
@@ -398,8 +413,9 @@ export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, te
   useEffect(() => { counter?.noteParty(team); }, [team]);
   if (!counter) return null;
   const d = counter.d;
+  setLang(d.lang);
   const sp = d.chasse;
-  const name = (s) => d.noms?.[s] || speciesName(s, 'fr') || `#${s}`;
+  const name = (s) => d.noms?.[s] || speciesName(s, LANG) || `#${s}`;
   const hit = counter.hit && Date.now() - counter.hit.at < 9000 ? counter.hit : null;
   const flash = counter.hit && Date.now() - counter.hit.at < 2400;
   const tog = (k) => setOpen(open === k ? '' : k);
@@ -412,85 +428,87 @@ export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, te
   const L = d.shinies.map((s, i) => ({ ...s, i })).reverse();
   const moy = L.length ? Math.round(L.reduce((a, s) => a + s.n, 0) / L.length) : 0;
 
-  const banTxt = hit && (hit.phase ? `✦ PHASE ! ${name(hit.species)} shiny (chasse : ${name(hit.chasse)}) ✦`
-    : `✦ SHINY ! ${name(hit.species)} après ${hit.n} rencontre(s) ✦`);
+  const banTxt = hit && (hit.phase ? tr(`✦ PHASE ! ${name(hit.species)} shiny (chasse : ${name(hit.chasse)}) ✦`, `✦ PHASE! Shiny ${name(hit.species)} (hunting ${name(hit.chasse)}) ✦`)
+    : tr(`✦ SHINY ! ${name(hit.species)} après ${hit.n} rencontre(s) ✦`, `✦ SHINY! ${name(hit.species)} after ${hit.n} encounter(s) ✦`));
 
   return html`<div class=${`scx${flash ? ' flash' : ''}${mini ? ' mini' : ''}`} aria-live="polite">
-    <div class="wtitle"><span>Compteur Shiny</span><span>par tullipine-bit</span></div>
+    <div class="wtitle"><span>${tr('Compteur Shiny', 'Shiny Counter')} <span class="lg"><button class=${LANG === 'fr' ? 'on' : ''} title="Français" onClick=${() => counter.setLanguage('fr')}>FR</button><button class=${LANG === 'en' ? 'on' : ''} title="English" onClick=${() => counter.setLanguage('en')}>EN</button></span></span><span>${tr('par', 'by')} tullipine-bit</span></div>
     <div class="head">
       <div class="ava" style=${sp ? '' : 'opacity:.25'}>${sp ? html`<${Sprite} id=${sp} shiny=${counter.shinyOf(sp) > 0} size=${mini ? 78 : 110} gen=${gen} />` : null}</div>
       <div>
-        <div class="hn">${sp ? name(sp) : 'Aucune chasse'}</div>
+        <div class="hn">${sp ? name(sp) : tr('Aucune chasse', 'No hunt yet')}</div>
         ${mini ? html`<div class="mininb">${chain}</div>` : html`
-          <div class="hs">${sp ? (d.verrou ? 'Chasse en cours' : 'Chasse détectée automatiquement') : 'Le compteur devine votre chasse après 3 rencontres identiques'}</div>
-          <div class="ht">Total : ${d.total} rencontres · ${d.shinies.length} shiny</div>
-          <div class="st">Surveillance active — Souldew</div>`}
+          <div class="hs">${sp ? (d.verrou ? tr('Chasse en cours', 'Current hunt') : tr('Chasse détectée automatiquement', 'Hunt detected automatically')) : tr('Le compteur devine votre chasse après 3 rencontres identiques', 'The counter guesses your hunt after 3 identical encounters')}</div>
+          <div class="ht">${tr(`Total : ${d.total} rencontres · ${d.shinies.length} shiny`, `Total: ${d.total} encounters · ${d.shinies.length} shiny`)}</div>
+          <div class="st">${tr('Surveillance active — Souldew', 'Watching your game — Souldew')}</div>`}
       </div>
     </div>
     ${!mini && html`
       ${hit && html`<div class="ban" onClick=${() => { counter.hit = null; tick((v) => v + 1); }}>${banTxt}</div>`}
       <div class="cards">
-        <div class="cd"><i style="background:#3be3ff"></i><small>RENCONTRES</small><b style="color:#3be3ff">${sp ? d.esp[sp] || 0 : 0}</b>
-          ${sp && html`<div class="pm c"><button title="Enlever une rencontre" disabled=${!(d.esp[sp] > 0)} onClick=${() => counter.adjust(-1, 'renc')}>−1</button><button title="Ajouter une rencontre" onClick=${() => counter.adjust(1, 'renc')}>+1</button></div>`}</div>
-        <div class="cd"><i style="background:#ff4fd8"></i><small>CHAÎNE</small><b style="color:#ff4fd8">${chain}</b>
-          ${sp && html`<div class="pm"><button title="Baisser la chaîne" disabled=${!chain} onClick=${() => counter.adjust(-1, 'chaine')}>−1</button><button title="Monter la chaîne" onClick=${() => counter.adjust(1, 'chaine')}>+1</button></div>`}</div>
-        <div class="cd c" title="Ouvrir Mes shinies" onClick=${() => tog('gal')}><i style="background:#ffd447"></i><small>SHINY TROUVÉS</small><b style="color:#ffd447">${sp ? counter.shinyOf(sp) : 0}</b></div>
+        <div class="cd"><i style="background:#3be3ff"></i><small>${tr('RENCONTRES', 'ENCOUNTERS')}</small><b style="color:#3be3ff">${sp ? d.esp[sp] || 0 : 0}</b>
+          ${sp && html`<div class="pm c"><button title=${tr('Enlever une rencontre', 'Remove an encounter')} disabled=${!(d.esp[sp] > 0)} onClick=${() => counter.adjust(-1, 'renc')}>−1</button><button title=${tr('Ajouter une rencontre', 'Add an encounter')} onClick=${() => counter.adjust(1, 'renc')}>+1</button></div>`}</div>
+        <div class="cd"><i style="background:#ff4fd8"></i><small>${tr('CHAÎNE', 'CHAIN')}</small><b style="color:#ff4fd8">${chain}</b>
+          ${sp && html`<div class="pm"><button title=${tr('Baisser la chaîne', 'Lower the chain')} disabled=${!chain} onClick=${() => counter.adjust(-1, 'chaine')}>−1</button><button title=${tr('Monter la chaîne', 'Raise the chain')} onClick=${() => counter.adjust(1, 'chaine')}>+1</button></div>`}</div>
+        <div class="cd c" title=${tr('Ouvrir Mes shinies', 'Open My shinies')} onClick=${() => tog('gal')}><i style="background:#ffd447"></i><small>${tr('SHINY TROUVÉS', 'SHINIES FOUND')}</small><b style="color:#ffd447">${sp ? counter.shinyOf(sp) : 0}</b></div>
       </div>
-      <div class="odds">Chance shiny : 1 sur ${d.taux || 512}</div>
-      ${sp && html`<div class="bar" title="Chance d'avoir déjà eu au moins un shiny avec cette chaîne">
+      <div class="odds">${tr(`Chance shiny : 1 sur ${d.taux || 512}`, `Shiny odds: 1 in ${d.taux || 512}`)}</div>
+      ${sp && html`<div class="bar" title=${tr('Chance d\'avoir déjà eu au moins un shiny avec cette chaîne', 'Chance of having already found at least one shiny with this chain')}>
         <div class="bf" style=${`width:${Math.min(100, counter.odds(chain) * 100).toFixed(1)}%;background:${chain > 2 * (d.taux || 512) ? '#ff4fd8' : chain > (d.taux || 512) ? '#ffaa28' : '#3be3ff'}`}></div>
-        <span>${(counter.odds(chain) * 100).toFixed(1).replace('.', ',')} % de chances de l'avoir déjà eu${chain > (d.taux || 512) ? ` · ${(chain / (d.taux || 512)).toFixed(1).replace('.', ',')}× le taux, courage !` : ''}</span></div>`}
-      <div class="stats"><span>Temps ${Math.floor(t / 3600)}h${String(Math.floor(t / 60) % 60).padStart(2, '0')} · ${Math.round(vit)} renc./h · shiny estimé ${est} · session ${counter.session}</span>
-        <span class="ph">${ph ? `Phases : ${ph}` : ''}</span></div>`}
+        <span>${tr(`${(counter.odds(chain) * 100).toFixed(1).replace('.', ',')} % de chances de l'avoir déjà eu${chain > (d.taux || 512) ? ` · ${(chain / (d.taux || 512)).toFixed(1).replace('.', ',')}× le taux, courage !` : ''}`, `${(counter.odds(chain) * 100).toFixed(1)}% chance you should have found it${chain > (d.taux || 512) ? ` · ${(chain / (d.taux || 512)).toFixed(1)}× the odds, hang in there!` : ''}`)}</span></div>`}
+      <div class="stats"><span>${tr(`Temps ${Math.floor(t / 3600)}h${String(Math.floor(t / 60) % 60).padStart(2, '0')} · ${Math.round(vit)} renc./h · shiny estimé ${est} · session ${counter.session}`, `Time ${Math.floor(t / 3600)}h${String(Math.floor(t / 60) % 60).padStart(2, '0')} · ${Math.round(vit)} enc./h · shiny expected ${est} · session ${counter.session}`)}</span>
+        <span class="ph">${ph ? tr(`Phases : ${ph}`, `Phases: ${ph}`) : ''}</span></div>`}
     <div class="btns">
       ${!mini && html`
-        <button class=${open === 'pick' ? 'on' : ''} onClick=${() => tog('pick')}>Choisir</button>
+        <button class=${open === 'pick' ? 'on' : ''} onClick=${() => tog('pick')}>${tr('Choisir', 'Choose')}</button>
         <button class=${open === 'dex' ? 'on' : ''} onClick=${() => tog('dex')}>Pokédex</button>
-        <button class=${open === 'gal' ? 'on' : ''} onClick=${() => tog('gal')}>Mes shinies</button>
-        <button class=${open === 'hist' ? 'on' : ''} onClick=${() => tog('hist')}>Historique</button>
+        <button class=${open === 'gal' ? 'on' : ''} onClick=${() => tog('gal')}>${tr('Mes shinies', 'My shinies')}</button>
+        <button class=${open === 'hist' ? 'on' : ''} onClick=${() => tog('hist')}>${tr('Historique', 'History')}</button>
         <button class=${open === 'guide' ? 'on' : ''} onClick=${() => tog('guide')}>Guide</button>
-        <button class=${d.muet ? 'on' : ''} onClick=${() => counter.toggle('muet')}>${d.muet ? 'Son coupé' : 'Son'}</button>
-        <button class=${d.nospoil ? 'on' : ''} title="L'alerte shiny arrive 8 s après le début du combat" onClick=${() => counter.toggle('nospoil')}>${d.nospoil ? 'No spoil : oui' : 'No spoil'}</button>`}
-      ${!mini && html`<button class=${open === 'set' ? 'on' : ''} title="Réglages" onClick=${() => tog('set')}>⚙</button>`}
-      <button onClick=${() => { setMini(!mini); setOpen(''); }}>${mini ? 'Agrandir' : 'Mini'}</button>
+        <button class=${d.muet ? 'on' : ''} onClick=${() => counter.toggle('muet')}>${d.muet ? tr('Son coupé', 'Muted') : tr('Son', 'Sound')}</button>
+        <button class=${d.nospoil ? 'on' : ''} title=${tr('L\'alerte shiny arrive 8 s après le début du combat', 'The shiny alert comes 8 s after the battle starts')} onClick=${() => counter.toggle('nospoil')}>${d.nospoil ? tr('No spoil : oui', 'No spoil: on') : 'No spoil'}</button>`}
+      ${!mini && html`<button class=${open === 'set' ? 'on' : ''} title=${tr('Réglages', 'Settings')} onClick=${() => tog('set')}>⚙</button>`}
+      <button onClick=${() => { setMini(!mini); setOpen(''); }}>${mini ? tr('Agrandir', 'Expand') : 'Mini'}</button>
     </div>
     ${!mini && open === 'pick' && html`<${PickList} counter=${counter} gen=${gen} zone=${zone} name=${name} onDone=${() => setOpen('')} />`}
     ${!mini && open === 'dex' && html`<${DexPanel} counter=${counter} gen=${gen} name=${name} onDone=${() => setOpen('')} />`}
     ${!mini && open === 'guide' && html`<${GuidePanel} counter=${counter} badges=${badges} place=${here?.name || ''} team=${team} rom=${rom} zone=${here?.map ?? null} />`}
     ${!mini && open === 'hist' && html`<div class="panel">
-      <h3>Historique</h3>
-      <div class="sub">Les dernières rencontres comptées (les combats de dresseurs ne comptent pas)</div>
+      <h3>${tr('Historique', 'History')}</h3>
+      <div class="sub">${tr('Les dernières rencontres comptées (les combats de dresseurs ne comptent pas)', 'The last encounters counted (trainer battles never count)')}</div>
       ${(d.hist || []).length ? html`<div class="hl">${[...d.hist].reverse().map((h, i) => html`<div key=${i} class=${`hr${h.sh ? ' s' : ''}`}>
           <${Sprite} id=${h.sp} shiny=${!!h.sh} size=${32} gen=${gen} /><span class="n">${num4(h.sp)}</span><b>${name(h.sp)}</b>${h.sh ? html`<span class="stx">★ SHINY</span>` : ''}
-          <span class="lv">${h.main ? 'ajouté à la main' : h.lvl ? `niv. ${h.lvl}` : ''}</span><span class="tm">${new Date(h.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>`)}</div>`
-        : html`<div class="empty">Aucune rencontre depuis l'ajout de l'historique.</div>`}
+          <span class="lv">${h.main ? tr('ajouté à la main', 'added by hand') : h.lvl ? tr(`niv. ${h.lvl}`, `Lv. ${h.lvl}`) : ''}</span><span class="tm">${new Date(h.at).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>`)}</div>`
+        : html`<div class="empty">${tr('Aucune rencontre depuis l\'ajout de l\'historique.', 'No encounter yet.')}</div>`}
     </div>`}
     ${!mini && open === 'set' && html`<div class="panel">
-      <h3>Réglages</h3>
-      <div class="sub">Tout reste automatique : ces réglages changent seulement l'affichage et les alertes.</div>
+      <h3>${tr('Réglages', 'Settings')}</h3>
+      <div class="sub">${tr('Tout reste automatique : ces réglages changent seulement l\'affichage et les alertes.', 'Everything stays automatic: these settings only change the display and the alerts.')}</div>
       <div class="setl">
-        <label>Chance shiny de ton jeu
+        <label>Langue · Language
+          <span class="lg big"><button class=${LANG === 'fr' ? 'on' : ''} onClick=${() => counter.setLanguage('fr')}>Français</button><button class=${LANG === 'en' ? 'on' : ''} onClick=${() => counter.setLanguage('en')}>English</button></span></label>
+        <label>${tr('Chance shiny de ton jeu', 'Shiny odds of your game')}
           <select value=${String(d.taux || 512)} onChange=${(e) => counter.setRate(Number(e.currentTarget.value))}>
-            ${[[171, '1 sur 171 (Boundless + Charme Chroma)'], [512, '1 sur 512 (Boundless sans charme)'], [4096, '1 sur 4096 (Gen 6+)'], [8192, '1 sur 8192 (Gen 2–5)']].map(([v, l]) => html`<option value=${String(v)}>${l}</option>`)}
+            ${[[171, tr('1 sur 171 (Boundless + Charme Chroma)', '1 in 171 (Boundless + Shiny Charm)')], [512, tr('1 sur 512 (Boundless sans charme)', '1 in 512 (Boundless without charm)')], [1365, tr('1 sur 1365 (Gen 6+ + Charme Chroma)', '1 in 1365 (Gen 6+ + Shiny Charm)')], [4096, tr('1 sur 4096 (Gen 6+)', '1 in 4096 (Gen 6+)')], [8192, tr('1 sur 8192 (Gen 2–5)', '1 in 8192 (Gen 2–5)')]].map(([v, l]) => html`<option value=${String(v)}>${l}</option>`)}
           </select></label>
-        <label class="ck"><input type="checkbox" checked=${!d.nonotif} onChange=${() => counter.toggle('nonotif')} /> Notification Windows quand un shiny sort</label>
+        <label class="ck"><input type="checkbox" checked=${!d.nonotif} onChange=${() => counter.toggle('nonotif')} /> ${tr('Notification Windows quand un shiny sort', 'Windows notification when a shiny appears')}</label>
         <div class="btns" style="margin-top:4px">
-          <button onClick=${() => counter.exportFile()}>💾 Sauvegarder mes chiffres</button>
-          <button onClick=${() => counter.importFile((ok) => alert(ok ? 'Chiffres restaurés.' : 'Ce fichier n\'est pas une sauvegarde du compteur.'))}>📂 Restaurer</button>
+          <button onClick=${() => counter.exportFile()}>💾 ${tr('Sauvegarder mes chiffres', 'Back up my numbers')}</button>
+          <button onClick=${() => counter.importFile((ok) => alert(ok ? tr('Chiffres restaurés.', 'Numbers restored.') : tr('Ce fichier n\'est pas une sauvegarde du compteur.', 'This file is not a counter backup.')))}>📂 ${tr('Restaurer', 'Restore')}</button>
         </div>
-        <div class="empty" style="font-size:12px">La sauvegarde est un petit fichier .json : garde-le avant une mise à jour de Souldew ou pour changer de PC.</div>
+        <div class="empty" style="font-size:12px">${tr('La sauvegarde est un petit fichier .json : garde-le avant une mise à jour de Souldew ou pour changer de PC.', 'The backup is a small .json file: keep it before a Souldew update or to move to another PC.')}</div>
       </div>
     </div>`}
     ${!mini && open === 'gal' && html`<div class="panel">
-      <h3>Mes shinies</h3>
-      <div class="sub">${L.length ? `${L.length} trouvé${L.length > 1 ? 's' : ''} · moyenne ${moy} rencontres` : 'Aucun pour l\'instant — bonne chasse !'}</div>
-      ${L.length > 1 && html`<div class="lk">🍀 plus rapide : <b>${Math.min(...L.map((s) => s.n))}</b> · 🐢 plus long : <b>${Math.max(...L.map((s) => s.n))}</b> · ${moy < (d.taux || 512) ? 'plus chanceux que la moyenne !' : 'moins chanceux que la moyenne'}</div>`}
+      <h3>${tr('Mes shinies', 'My shinies')}</h3>
+      <div class="sub">${L.length ? tr(`${L.length} trouvé${L.length > 1 ? 's' : ''} · moyenne ${moy} rencontres`, `${L.length} found · average ${moy} encounters`) : tr('Aucun pour l\'instant — bonne chasse !', 'None yet — good luck!')}</div>
+      ${L.length > 1 && html`<div class="lk">🍀 ${tr('plus rapide', 'fastest')} : <b>${Math.min(...L.map((s) => s.n))}</b> · 🐢 ${tr('plus long', 'longest')} : <b>${Math.max(...L.map((s) => s.n))}</b> · ${moy < (d.taux || 512) ? tr('plus chanceux que la moyenne !', 'luckier than average!') : tr('moins chanceux que la moyenne', 'less lucky than average')}</div>`}
       <div class="gal">${L.map((s) => html`<div key=${s.i} class="gc">
-        <button class="x" title="Supprimer (faux shiny)" onClick=${() => { if (confirm(`Supprimer ${name(s.sp)} de Mes shinies ?`)) counter.removeShiny(s.i); }}>✕</button>
+        <button class="x" title=${tr('Supprimer (faux shiny)', 'Delete (false shiny)')} onClick=${() => { if (confirm(tr(`Supprimer ${name(s.sp)} de Mes shinies ?`, `Delete ${name(s.sp)} from My shinies?`))) counter.removeShiny(s.i); }}>✕</button>
         <${Sprite} id=${s.sp} shiny=${true} size=${88} gen=${gen} />
         <div class="nm">${name(s.sp)}</div><div class="n">${s.n}</div>
-        ${s.chasse && s.chasse !== s.sp ? html`<small class="p">PHASE · chasse ${name(s.chasse)}</small>` : html`<small>RENCONTRES</small>`}
-        <small>${fmtDate(s.date)}${s.lvl ? ` · niv. ${s.lvl}` : ''}</small></div>`)}</div>
+        ${s.chasse && s.chasse !== s.sp ? html`<small class="p">${tr(`PHASE · chasse ${name(s.chasse)}`, `PHASE · hunting ${name(s.chasse)}`)}</small>` : html`<small>${tr('RENCONTRES', 'ENCOUNTERS')}</small>`}
+        <small>${fmtDate(s.date)}${s.lvl ? tr(` · niv. ${s.lvl}`, ` · Lv. ${s.lvl}`) : ''}</small></div>`)}</div>
     </div>`}
   </div>`;
 }
@@ -516,34 +534,34 @@ function PickList({ counter, gen, zone, name, onDone }) {
     : f.startsWith('g') ? ALL.slice(GENS[+f.slice(1)][0] - 1, GENS[+f.slice(1)][1])
     : [...ALL, ...met.filter((x) => x > DEX_MAX)];
   const nq = norm(q).trim();
-  if (nq) ids = ids.filter((id) => norm(name(id)).includes(nq) || String(id) === nq.replace(/^#?0*/, '') || norm(speciesName(id, 'fr')).includes(nq));
+  if (nq) ids = ids.filter((id) => norm(name(id)).includes(nq) || String(id) === nq.replace(/^#?0*/, '') || norm(speciesName(id, 'fr')).includes(nq) || norm(speciesName(id, 'en')).includes(nq));
   const shown = ids.slice(0, 400);
   const hunt = (id) => { counter.choose(id); onDone(); };
   return html`<div class="pk">
-    <div class="pkt">Cliquez sur le Pokémon que vous chassez :</div>
+    <div class="pkt">${tr('Cliquez sur le Pokémon que vous chassez :', 'Click the Pokémon you are hunting:')}</div>
     <div class="pkf">
-      <input type="search" placeholder="Rechercher (nom ou n°)…" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
+      <input type="search" placeholder=${tr('Rechercher (nom ou n°)…', 'Search (name or no.)…')} value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
       <select value=${f} onChange=${(e) => setF(e.currentTarget.value)}>
-        <option value="all">Toutes</option>
-        ${zone && html`<option value="zone">Cette zone${zone.place ? ` (${zone.place})` : ''}</option>`}
-        <option value="met">Déjà rencontrés</option>
-        ${GENS.map((_, i) => html`<option value=${`g${i}`}>Génération ${i + 1}</option>`)}
+        <option value="all">${tr('Toutes', 'All')}</option>
+        ${zone && html`<option value="zone">${tr('Cette zone', 'This area')}${zone.place ? ` (${zone.place})` : ''}</option>`}
+        <option value="met">${tr('Déjà rencontrés', 'Already met')}</option>
+        ${GENS.map((_, i) => html`<option value=${`g${i}`}>${tr('Génération', 'Generation')} ${i + 1}</option>`)}
       </select>
     </div>
     <div class="pkl">
       ${shown.length ? shown.map((id) => html`<button key=${id} class=${`pkr${id === sel ? ' sel' : ''}`} onClick=${() => setSel(id)} onDblClick=${() => hunt(id)}>
           <span class="n">${num4(id)}</span><span class="nm">${name(id)}</span>
-          ${id === sp && html`<span class="cur">➞ chasse en cours</span>`}
-          ${d.esp[id] ? html`<span class="rc">· ${d.esp[id]} renc.</span>` : ''}
+          ${id === sp && html`<span class="cur">➞ ${tr('chasse en cours', 'current hunt')}</span>`}
+          ${d.esp[id] ? html`<span class="rc">· ${d.esp[id]} ${tr('renc.', 'enc.')}</span>` : ''}
           ${counter.shinyOf(id) ? html`<span class="stp">★</span>` : ''}
           ${pct.has(id) && html`<span class="pc">${pct.get(id)} %</span>`}</button>`)
-        : html`<div class="empty" style="padding:10px">${f === 'zone' ? 'Pas de Pokémon sauvage dans cette zone.' : 'Aucun Pokémon trouvé.'}</div>`}
-      ${ids.length > shown.length && html`<div class="empty" style="padding:8px 10px">… ${ids.length - shown.length} autres : tapez un nom pour les trouver.</div>`}
+        : html`<div class="empty" style="padding:10px">${f === 'zone' ? tr('Pas de Pokémon sauvage dans cette zone.', 'No wild Pokémon in this area.') : tr('Aucun Pokémon trouvé.', 'No Pokémon found.')}</div>`}
+      ${ids.length > shown.length && html`<div class="empty" style="padding:8px 10px">… ${tr(`${ids.length - shown.length} autres : tapez un nom pour les trouver.`, `${ids.length - shown.length} more: type a name to find them.`)}</div>`}
     </div>
     <div class="pkb">
-      <button disabled=${!sel} onClick=${() => hunt(sel)}>Chasser ce Pokémon</button>
-      <button disabled=${!sel} onClick=${() => { const t = prompt(`Nom pour ${speciesName(sel, 'fr') || num4(sel)} (vide = nom du jeu) :`, d.noms?.[sel] || ''); if (t !== null) counter.rename(sel, t); }}>Nommer…</button>
-      <button onClick=${() => hunt(0)}>Mode automatique</button>
+      <button disabled=${!sel} onClick=${() => hunt(sel)}>${tr('Chasser ce Pokémon', 'Hunt this Pokémon')}</button>
+      <button disabled=${!sel} onClick=${() => { const t = prompt(tr(`Nom pour ${speciesName(sel, LANG) || num4(sel)} (vide = nom du jeu) :`, `Name for ${speciesName(sel, LANG) || num4(sel)} (empty = game name):`), d.noms?.[sel] || ''); if (t !== null) counter.rename(sel, t); }}>${tr('Nommer…', 'Rename…')}</button>
+      <button onClick=${() => hunt(0)}>${tr('Mode automatique', 'Automatic mode')}</button>
     </div>
   </div>`;
 }
@@ -570,28 +588,28 @@ function DexPanel({ counter, gen, name, onDone }) {
     const list = d.shinies.filter((s) => s.sp === id);
     const last = list[list.length - 1];
     const moy = list.length ? Math.round(list.reduce((a, s) => a + s.n, 0) / list.length) : 0;
-    return html`<div key=${id} class="shr" title="Chasser ce Pokémon" onClick=${() => { counter.choose(id); onDone(); }}>
+    return html`<div key=${id} class="shr" title=${tr('Chasser ce Pokémon', 'Hunt this Pokémon')} onClick=${() => { counter.choose(id); onDone(); }}>
       <${Sprite} id=${id} shiny=${true} size=${48} gen=${gen} />
       <div class="shi"><div><span class="n">${num4(id)}</span> <b>${name(id)}</b> <span class="stx">★${list.length > 1 ? ` ×${list.length}` : ''}</span></div>
-        <div class="shd">${list.length ? `${list.length > 1 ? `moyenne ${moy}` : `${last.n}`} rencontre${(list.length > 1 ? moy : last.n) > 1 ? 's' : ''} · ${fmtDate(last.date)}${last.lvl ? ` · niv. ${last.lvl}` : ''}` : 'trouvé avant le compteur'}</div></div>
-      ${pos[id] && html`<span class="tag">dans ma partie</span>`}</div>`;
+        <div class="shd">${list.length ? tr(`${list.length > 1 ? `moyenne ${moy}` : `${last.n}`} rencontre${(list.length > 1 ? moy : last.n) > 1 ? 's' : ''} · ${fmtDate(last.date)}${last.lvl ? ` · niv. ${last.lvl}` : ''}`, `${list.length > 1 ? `average ${moy}` : `${last.n}`} encounter${(list.length > 1 ? moy : last.n) > 1 ? 's' : ''} · ${fmtDate(last.date)}${last.lvl ? ` · Lv. ${last.lvl}` : ''}`) : tr('trouvé avant le compteur', 'found before the counter')}</div></div>
+      ${pos[id] && html`<span class="tag">${tr('dans ma partie', 'in my game')}</span>`}</div>`;
   };
   return html`<div class="panel">
     <h3>Pokédex</h3>
-    <div class="sub">★ ${owned.length} shiny obtenu${owned.length > 1 ? 's' : ''} sur ${DEX_MAX} · étoile = déjà eu en shiny</div>
-    <div class="btns dxt" style="margin:0 0 8px">${tabBtn('all', 'Tous')}${tabBtn('shiny', `★ Mes shinies (${owned.length})`)}${tabBtn('met', 'Rencontrés')}</div>
+    <div class="sub">${tr(`★ ${owned.length} shiny obtenu${owned.length > 1 ? 's' : ''} sur ${DEX_MAX} · étoile = déjà eu en shiny`, `★ ${owned.length} of ${DEX_MAX} caught as shiny · star = already had it shiny`)}</div>
+    <div class="btns dxt" style="margin:0 0 8px">${tabBtn('all', tr('Tous', 'All'))}${tabBtn('shiny', tr(`★ Mes shinies (${owned.length})`, `★ My shinies (${owned.length})`))}${tabBtn('met', tr('Rencontrés', 'Met'))}</div>
     <div class="pkf" style="padding:0 0 10px">
-      <input type="search" placeholder="Rechercher (nom ou n°)…" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
+      <input type="search" placeholder=${tr('Rechercher (nom ou n°)…', 'Search (name or no.)…')} value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
     </div>
     ${tab === 'shiny'
-      ? (shown.length ? html`<div class="shl">${shown.map(rowOf)}</div>` : html`<div class="empty">Pas encore de shiny${nq ? ' pour cette recherche' : ''} — bonne chasse !</div>`)
+      ? (shown.length ? html`<div class="shl">${shown.map(rowOf)}</div>` : html`<div class="empty">${tr(`Pas encore de shiny${nq ? ' pour cette recherche' : ''} — bonne chasse !`, `No shiny yet${nq ? ' for this search' : ''} — good luck!`)}</div>`)
       : html`<div class="dex">${shown.map((id) => {
         const s = has(id);
-        return html`<div key=${id} class=${`dx${s ? ' s' : ''}`} title="Chasser ce Pokémon" onClick=${() => { counter.choose(id); onDone(); }}>
+        return html`<div key=${id} class=${`dx${s ? ' s' : ''}`} title=${tr('Chasser ce Pokémon', 'Hunt this Pokémon')} onClick=${() => { counter.choose(id); onDone(); }}>
           ${s && html`<span class="star">★</span>`}<${Sprite} id=${id} shiny=${s} size=${64} gen=${gen} />
-          <div class="nm">${name(id)}</div><div class="rc">${num4(id)}${d.esp[id] ? ` · ${d.esp[id]} renc.` : ''}</div></div>`;
+          <div class="nm">${name(id)}</div><div class="rc">${num4(id)}${d.esp[id] ? ` · ${d.esp[id]} ${tr('renc.', 'enc.')}` : ''}</div></div>`;
       })}</div>`}
-    ${ids.length > shown.length && html`<div class="empty" style="padding-top:8px">… ${ids.length - shown.length} autres : tapez un nom pour les trouver.</div>`}
+    ${ids.length > shown.length && html`<div class="empty" style="padding-top:8px">… ${tr(`${ids.length - shown.length} autres : tapez un nom pour les trouver.`, `${ids.length - shown.length} more: type a name to find them.`)}</div>`}
   </div>`;
 }
 
@@ -613,8 +631,8 @@ export function chime() {
 export function ShinyToast({ hit, onDone }) {
   useEffect(() => { const id = setTimeout(() => onDone?.(), 9000); return () => clearTimeout(id); }, [hit?.at]);
   if (!hit) return null;
-  const txt = hit.phase ? `PHASE ! ${speciesName(hit.species)} shiny (chasse : ${speciesName(hit.chasse)})`
-    : `SHINY ! ${speciesName(hit.species)} après ${hit.n} rencontre${hit.n > 1 ? 's' : ''}`;
+  const txt = hit.phase ? tr(`PHASE ! ${speciesName(hit.species, LANG)} shiny (chasse : ${speciesName(hit.chasse, LANG)})`, `PHASE! Shiny ${speciesName(hit.species, LANG)} (hunting ${speciesName(hit.chasse, LANG)})`)
+    : tr(`SHINY ! ${speciesName(hit.species, LANG)} après ${hit.n} rencontre${hit.n > 1 ? 's' : ''}`, `SHINY! ${speciesName(hit.species, LANG)} after ${hit.n} encounter${hit.n > 1 ? 's' : ''}`);
   return html`<div role="alert" onClick=${() => onDone?.()} style=${`position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;cursor:pointer;
       background:linear-gradient(#ffde6e,#ffaa28);color:#281800;font-weight:900;font-size:18px;padding:12px 22px;border-radius:14px;
       box-shadow:0 0 30px rgba(255,212,71,.8);display:flex;align-items:center;gap:10px;font-family:Nunito,"Segoe UI",system-ui,sans-serif`}>

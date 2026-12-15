@@ -1,6 +1,6 @@
 # ✨ Compteur Shiny
 
-**Créé par [tullipine-bit](https://github.com/tullipine-bit)** · © 2026 tullipine-bit
+**Créé par [tullipine-bit](https://github.com/tullipine-bit)** · © 2026 tullipine-bit · 🇬🇧 [English below](#-english)
 
 [![Téléchargements](https://img.shields.io/github/downloads/tullipine-bit/CompteurShiny/total?label=t%C3%A9l%C3%A9chargements&color=ffd447&style=for-the-badge)](https://github.com/tullipine-bit/CompteurShiny/releases) [![Version](https://img.shields.io/github/v/release/tullipine-bit/CompteurShiny?label=version&color=3be3ff&style=for-the-badge)](https://github.com/tullipine-bit/CompteurShiny/releases/latest)
 
@@ -81,6 +81,26 @@ cd betacompteur
 - `web/views/play.mjs`, `web/views/location.mjs`, `shared/live/romloc.mjs`, `shared/live/parse.mjs`, `server/lib/romloc.mjs` : les petites modifications pour brancher le compteur (marquées « ajout compteur shiny »).
 
 Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALLER.bat` si la nouvelle version est compatible.
+
+---
+
+## 🇬🇧 English
+
+**Shiny Counter** — a fully automatic shiny counter for **Pokémon Black 2 / White 2 and Boundless Black 2**, by tullipine-bit.
+
+- Counts every **wild battle** by itself (never trainers, never your own Pokémon), with encounters, chain, phases, time, encounters/hour and an odds bar.
+- Shiny alert: banner, sound, Windows notification, "No spoil" mode. Uses the game's exact shiny rule: no false shinies.
+- Pokédex with a ★ My shinies tab, shiny gallery, history, −1 / +1 buttons, backup / restore of your numbers.
+- **Adventure guide**: next badge, level cap and next story step, for Unova and Johto.
+- **Interface in English or French**: right-click the window → "Language: English" (Windows app), or the **EN** button at the top of the counter (Souldew).
+
+**Downloads:** [BetaCompteur.zip](https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/BetaCompteur.zip) (Windows app for melonDS / DeSmuME) · [CompteurShiny-Souldew.zip](https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/CompteurShiny-Souldew.zip) (built into Souldew 3.3.2) · each zip has a `README_EN.txt`.
+
+**Website + illustrated tutorial in English:** https://tullipine-bit.github.io/CompteurShiny/en/
+
+It never modifies your game or your save. GPL-3.0 license.
+
+---
 
 ## Auteur et licence
 

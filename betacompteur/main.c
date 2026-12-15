@@ -25,6 +25,10 @@
 #include <commctrl.h>
 #include "decode.h"
 #include "names.h"
+#include "names_en.h"
+/* langue de l'affichage : 0 français, 1 anglais (clic droit > Language / Langue) */
+static int g_en;
+#define T(fr, en) (g_en ? (en) : (fr))
 #include "hack.h"
 
 #define WM_RENCONTRE (WM_APP + 1)
@@ -103,13 +107,13 @@ static int g_nsh;
 static int g_recents[30], g_nrec, g_derniere;
 static wchar_t g_alerte[160];
 static int g_flash;
-static wchar_t g_etat[200] = L"Démarrage…";
+static wchar_t g_etat[200] = L"…";
 static COLORREF g_etat_col = C_MUTED;
 static wchar_t g_fichier[MAX_PATH];
 static HWND g_hwnd, g_gal, g_dex;
 static int g_dpi = 96;
 static HFONT f_titre, f_gros, f_mini, f_info, f_alerte, f_etat, f_btn;
-static wchar_t g_noms[NB_NOMS + 1][40];
+static wchar_t g_noms[NB_NOMS + 1][40], g_noms_en[NB_NOMS + 1][40];
 static wchar_t g_perso[MAX_SPECIES + 1][40];   /* noms donnés par l'utilisateur (Pokémon du hack) */
 
 /* numéro interne du jeu -> numéro du Pokédex national (0 si inconnu) */
@@ -127,9 +131,9 @@ static const wchar_t *nom(int sp) {
     static wchar_t tmp[4][24];
     static int k;
     if (sp >= 1 && sp <= MAX_SPECIES && g_perso[sp][0]) return g_perso[sp];
-    if (nat(sp) >= 1 && nat(sp) <= NB_NOMS) return g_noms[nat(sp)];
+    if (nat(sp) >= 1 && nat(sp) <= NB_NOMS) return g_en ? g_noms_en[nat(sp)] : g_noms[nat(sp)];
     k = (k + 1) & 3;
-    swprintf(tmp[k], 24, L"Pokémon n°%d", sp);
+    swprintf(tmp[k], 24, T(L"Pokémon n°%d", L"Pokémon no. %d"), sp);
     return tmp[k];
 }
 
@@ -144,8 +148,8 @@ static void sauver(void) {
     if (!f) return;
     RECT r;
     if (g_hwnd && GetWindowRect(g_hwnd, &r)) { g_posx = r.left; g_posy = r.top; }
-    fwprintf(f, L"total=%d\nchasse=%d\nverrou=%d\ncompact=%d\npos=%d,%d\ntauxv3=%d\nmuet=%d\nnospoil=%d\n", g_total, g_chasse, g_verrou,
-             g_compact, g_posx, g_posy, g_taux, g_muet, g_nospoil);
+    fwprintf(f, L"total=%d\nchasse=%d\nverrou=%d\ncompact=%d\npos=%d,%d\ntauxv3=%d\nmuet=%d\nnospoil=%d\nlang=%d\n", g_total, g_chasse, g_verrou,
+             g_compact, g_posx, g_posy, g_taux, g_muet, g_nospoil, g_en);
     for (int i = 1; i <= MAX_SPECIES; i++) {
         if (g_esp[i]) fwprintf(f, L"esp:%d=%d\n", i, g_esp[i]);
         if (g_dep[i]) fwprintf(f, L"dep:%d=%d\n", i, g_dep[i]);
@@ -205,7 +209,8 @@ static void charger(void) {
         else if (swscanf(l, L"pos=%d,%d", &a, &b) == 2) { g_posx = a; g_posy = b; }
         else if (swscanf(l, L"tauxv3=%d", &a) == 1 && a > 1) g_taux = a;   /* (v3 : 1/171 par défaut, Charme Chroma) */
         else if (swscanf(l, L"muet=%d", &a) == 1) g_muet = a;
-        else if (swscanf(l, L"nospoil=%d", &a) == 1) g_nospoil = a;   /* taux choisi (version 2) */
+        else if (swscanf(l, L"nospoil=%d", &a) == 1) g_nospoil = a;
+        else if (swscanf(l, L"lang=%d", &a) == 1) g_en = a ? 1 : 0;   /* taux choisi (version 2) */
         else if (swscanf(l, L"temps:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_temps[a] = b;
         else if (swscanf(l, L"possede3:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_possede[a] = 1;
         else if (swscanf(l, L"esp:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_esp[a] = b;
@@ -310,20 +315,20 @@ static void reveler(int sp, int lvl, int n, int chasse, int fen) {
     }
     wchar_t corps[200];
     if (chasse && chasse != sp) {   /* phase : shiny d'une autre espèce pendant la chasse */
-        swprintf(g_alerte, 160, L"\u2728  PHASE !  %ls shiny (chasse : %ls)  \u2728", nom(sp), nom(chasse));
-        swprintf(corps, 200, L"%ls shiny pendant votre chasse de %ls (%d rencontres)", nom(sp), nom(chasse), n);
+        swprintf(g_alerte, 160, T(L"\u2728  PHASE !  %ls shiny (chasse : %ls)  \u2728", L"\u2728  PHASE!  shiny %ls (hunting %ls)  \u2728"), nom(sp), nom(chasse));
+        swprintf(corps, 200, T(L"%ls shiny pendant votre chasse de %ls (%d rencontres)", L"Shiny %ls during your %ls hunt (%d encounters)"), nom(sp), nom(chasse), n);
     } else {
-        swprintf(g_alerte, 160, L"\u2728  SHINY !  %ls après %d rencontre(s)  \u2728", nom(sp), n);
-        swprintf(corps, 200, L"%ls shiny après %d rencontres !", nom(sp), n);
+        swprintf(g_alerte, 160, T(L"\u2728  SHINY !  %ls après %d rencontre(s)  \u2728", L"\u2728  SHINY!  %ls after %d encounter(s)  \u2728"), nom(sp), n);
+        swprintf(corps, 200, T(L"%ls shiny après %d rencontres !", L"Shiny %ls after %d encounters!"), nom(sp), n);
         g_temps[sp] = 0;
     }
     if (fen && g_nb_actifs > 1) {
         wchar_t suf[40];
-        swprintf(suf, 40, L"  —  jeu n°%d", fen);
+        swprintf(suf, 40, T(L"  —  jeu n°%d", L"  —  game no. %d"), fen);
         wcsncat(g_alerte, suf, 159 - wcslen(g_alerte));
         wcsncat(corps, suf, 199 - wcslen(corps));
     }
-    notifier(L"\u2728 Shiny trouvé !", corps);
+    notifier(T(L"\u2728 Shiny trouvé !", L"\u2728 Shiny found!"), corps);
     if (fen >= 1 && fen <= 16 && g_sess_pid[fen]) clignoter_emulateur(g_sess_pid[fen]);
     /* la chaîne de cette espèce repart de zéro (en gardant les rencontres faites depuis) */
     {
@@ -791,17 +796,17 @@ static DWORD WINAPI surveillance(LPVOID p) {
         g_nb_actifs = act;
         wchar_t msg[200];
         COLORREF col;
-        if (act == 1) { swprintf(msg, 200, L"Surveillance active — %ls", nomexe); col = C_GREEN; }
-        else if (act) { swprintf(msg, 200, L"Surveillance active — %d jeux surveillés", act); col = C_GREEN; }
-        else if (rech) { wcscpy(msg, L"Émulateur trouvé — recherche du jeu…"); col = C_CYAN; }
-        else if (intr) { wcscpy(msg, L"Chargez votre partie (jeu introuvable)"); col = C_MUTED; }
+        if (act == 1) { swprintf(msg, 200, T(L"Surveillance active — %ls", L"Watching your game — %ls"), nomexe); col = C_GREEN; }
+        else if (act) { swprintf(msg, 200, T(L"Surveillance active — %d jeux surveillés", L"Watching — %d games"), act); col = C_GREEN; }
+        else if (rech) { wcscpy(msg, T(L"Émulateur trouvé — recherche du jeu…", L"Emulator found — looking for the game…")); col = C_CYAN; }
+        else if (intr) { wcscpy(msg, T(L"Chargez votre partie (jeu introuvable)", L"Load your save (game not found)")); col = C_MUTED; }
         if (act == 1) {
             int vrais = 0;   /* les processus annexes de Souldew ne comptent pas comme « en chargement » */
             for (int s = 0; s < MAX_SESS; s++) if (g_sess[s].utilise && g_sess[s].etat == 2) vrais++;
             (void)vrais;
         }
-        else if (ref) { wcscpy(msg, L"Accès refusé à l'émulateur (lancez le compteur en administrateur)"); col = C_RED; }
-        else { wcscpy(msg, L"Lancez melonDS ou DeSmuME…"); col = C_MUTED; }
+        else if (ref) { wcscpy(msg, T(L"Accès refusé à l'émulateur (lancez le compteur en administrateur)", L"Access to the emulator denied (run the counter as administrator)")); col = C_RED; }
+        else { wcscpy(msg, T(L"Lancez melonDS ou DeSmuME…", L"Start melonDS or DeSmuME…")); col = C_MUTED; }
         if (wcscmp(msg, dernier)) { wcscpy(dernier, msg); etat(msg, col); }
         Sleep(1500);
     }
@@ -1056,7 +1061,9 @@ static void peindre(HWND hwnd) {
         }
         /* boutons */
         int bx = pad, by = H - S(44);
-        g_btn[3].txt = g_muet ? L"Son coupé" : L"Son";
+        g_btn[0].txt = T(L"Choisir", L"Choose"); g_btn[1].txt = L"Pokédex"; g_btn[2].txt = T(L"Mes shinies", L"My shinies");
+        g_btn[5].txt = L"Mini"; g_btn[6].txt = L"Guide";
+        g_btn[3].txt = g_muet ? T(L"Son coupé", L"Muted") : T(L"Son", L"Sound");
         g_btn[4].txt = g_nospoil ? L"No spoil \u2713" : L"No spoil";
         SelectObject(dc, f_btn);
         for (int i = 0; i < NB_BTN; i++) {
@@ -1080,7 +1087,7 @@ static void peindre(HWND hwnd) {
     /* ---------------- textes (GDI, ClearType) */
     SetBkMode(dc, TRANSPARENT);
     int tx = ix + img + S(12), tw = W - tx - pad;
-    const wchar_t *titre = sp ? nom(sp) : L"Aucune chasse";
+    const wchar_t *titre = sp ? nom(sp) : T(L"Aucune chasse", L"No hunt yet");
     wcscpy(buf, titre);
     _wcsupr(buf);
     if (g_compact) {
@@ -1091,10 +1098,10 @@ static void peindre(HWND hwnd) {
         texte(dc, f_btn, g_pause ? C_GOLD : C_MUTED, tx, S(44), tw, S(24), buf, DT_SINGLELINE | DT_RIGHT);
     } else {
         texte(dc, f_nom, C_GOLD, tx, S(22), tw, S(34), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-        if (sp) swprintf(buf, 200, L"%ls", g_verrou ? L"Chasse en cours" : L"Chasse détectée automatiquement");
-        else wcscpy(buf, L"Cliquez sur « Choisir » ou sur le nom");
+        if (sp) swprintf(buf, 200, L"%ls", g_verrou ? T(L"Chasse en cours", L"Current hunt") : T(L"Chasse détectée automatiquement", L"Hunt detected automatically"));
+        else wcscpy(buf, T(L"Cliquez sur « Choisir » ou sur le nom", L"Click \"Choose\" or the name"));
         texte(dc, f_info, C_MUTED, tx, S(56), tw, S(18), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-        swprintf(buf, 200, L"Total : %d rencontres  ·  %d shiny", g_total, g_nsh);
+        swprintf(buf, 200, T(L"Total : %d rencontres  ·  %d shiny", L"Total: %d encounters  ·  %d shiny"), g_total, g_nsh);
         texte(dc, f_info, C_TEXT, tx, S(78), tw, S(18), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
         /* statut avec pastille */
         HBRUSH dot = CreateSolidBrush(g_etat_col);
@@ -1103,7 +1110,7 @@ static void peindre(HWND hwnd) {
         Ellipse(dc, tx, S(102), tx + S(8), S(110));
         SelectObject(dc, op2); SelectObject(dc, ob); DeleteObject(dot);
         texte(dc, f_etat, g_pause ? C_GOLD : g_etat_col, tx + S(13), S(98), tw - S(13), S(16),
-              g_pause ? L"EN PAUSE — Ctrl+F11 pour reprendre" : g_etat, DT_SINGLELINE | DT_END_ELLIPSIS);
+              g_pause ? T(L"EN PAUSE — Ctrl+F11 pour reprendre", L"PAUSED — Ctrl+F11 to resume") : g_etat, DT_SINGLELINE | DT_END_ELLIPSIS);
 
         int cy = S(124);
         if (g_alerte[0]) {
@@ -1112,7 +1119,7 @@ static void peindre(HWND hwnd) {
             cy += S(50);
         }
         int cw = (W - 2 * pad - 2 * S(10)) / 3, ch = S(108);
-        const wchar_t *lbl[3] = {L"RENCONTRES", L"CHAÎNE", L"SHINY TROUVÉS"};
+        const wchar_t *lbl[3] = {T(L"RENCONTRES", L"ENCOUNTERS"), T(L"CHAÎNE", L"CHAIN"), T(L"SHINY TROUVÉS", L"SHINIES FOUND")};
         int val[3] = {sp ? g_esp[sp] : 0, sp ? g_dep[sp] : 0, sp ? nb_shiny(sp) : 0};
         COLORREF cols[3] = {C_CYAN, C_MAGENTA, C_GOLD};
         for (int i = 0; i < 3; i++) {
@@ -1134,8 +1141,8 @@ static void peindre(HWND hwnd) {
             {
                 int n = sp ? g_dep[sp] : 0;
                 double deja = 100.0 * (1.0 - pow(1.0 - 1.0 / g_taux, n));
-                if (n > 0) swprintf(buf, 200, L"Chance shiny : 1 sur %d   ·   %.1f %% de l'avoir déjà eu", g_taux, deja);
-                else swprintf(buf, 200, L"Chance shiny : 1 sur %d", g_taux);
+                if (n > 0) swprintf(buf, 200, T(L"Chance shiny : 1 sur %d   ·   %.1f %% de l'avoir déjà eu", L"Shiny odds: 1 in %d   ·   %.1f%% chance you should have it"), g_taux, deja);
+                else swprintf(buf, 200, T(L"Chance shiny : 1 sur %d", L"Shiny odds: 1 in %d"), g_taux);
                 for (wchar_t *q = buf; *q; q++) if (*q == L'.' && q[1] >= L'0' && q[1] <= L'9' && q > buf && q[-1] >= L'0' && q[-1] <= L'9') *q = L',';
             }
             texte(dc, f_btn, C_GOLD, pad, by2 - S(14), W - 2 * pad, S(20), buf, DT_SINGLELINE | DT_CENTER);
@@ -1147,11 +1154,11 @@ static void peindre(HWND hwnd) {
                 if (r < 1) swprintf(est, 48, L"< 1 h"); else swprintf(est, 48, L"≈ %.0f h", r);
             } else wcscpy(est, L"—");
             int ph = sp ? phases(sp) : 0;
-            swprintf(buf, 200, L"Temps %dh%02d   ·   %.0f renc./h   ·   shiny estimé %ls   ·   session %d%ls",
+            swprintf(buf, 200, T(L"Temps %dh%02d   ·   %.0f renc./h   ·   shiny estimé %ls   ·   session %d%ls", L"Time %dh%02d   ·   %.0f enc./h   ·   shiny expected %ls   ·   session %d%ls"),
                      t / 3600, (t / 60) % 60, vit, est, g_session, L"");
             texte(dc, f_etat, C_MUTED, pad, by2 + S(16), W - 2 * pad, S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
             if (ph) {
-                swprintf(buf, 200, L"Phases : %d", ph);
+                swprintf(buf, 200, T(L"Phases : %d", L"Phases: %d"), ph);
                 texte(dc, f_etat, C_MAGENTA, pad, by2 + S(16), W - 2 * pad, S(16), buf, DT_SINGLELINE | DT_RIGHT);
             }
         }
@@ -1246,7 +1253,7 @@ static void gal_peindre(HWND h) {
 
     SetBkMode(dc, TRANSPARENT);
     wchar_t buf[200];
-    swprintf(buf, 200, L"MES SHINIES  ·  %d trouvé%ls", g_nsh, g_nsh > 1 ? L"s" : L"");
+    swprintf(buf, 200, T(L"MES SHINIES  ·  %d trouvé%ls", L"MY SHINIES  ·  %d found%ls"), g_nsh, g_nsh > 1 ? L"s" : L"");
     texte(dc, f_nom, C_GOLD, S(44), S(14), W - S(60), S(34), buf, DT_SINGLELINE);
     long long somme = 0; int mini = 0, maxi = 0;
     for (int i = 0; i < g_nsh; i++) {
@@ -1254,9 +1261,9 @@ static void gal_peindre(HWND h) {
         if (!mini || g_sh[i].n < mini) mini = g_sh[i].n;
         if (g_sh[i].n > maxi) maxi = g_sh[i].n;
     }
-    if (g_nsh) swprintf(buf, 200, L"Moyenne : %lld rencontres   ·   Plus rapide : %d   ·   Plus long : %d",
+    if (g_nsh) swprintf(buf, 200, T(L"Moyenne : %lld rencontres   ·   Plus rapide : %d   ·   Plus long : %d", L"Average: %lld encounters   ·   Fastest: %d   ·   Longest: %d"),
                         somme / g_nsh, mini, maxi);
-    else wcscpy(buf, L"Aucun shiny pour l'instant — bonne chasse !");
+    else wcscpy(buf, T(L"Aucun shiny pour l'instant — bonne chasse !", L"No shiny yet — good luck!"));
     texte(dc, f_info, C_MUTED, S(44), S(52), W - S(60), S(20), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
 
     for (int k = 0; k < g_nsh; k++) {
@@ -1270,11 +1277,11 @@ static void gal_peindre(HWND h) {
         swprintf(buf, 200, L"%d", g_sh[i].n);
         texte(dc, f_carte_val, C_GOLD, cx, cy + S(140), S(GAL_CW), S(36), buf, DT_SINGLELINE | DT_CENTER);
         if (g_sh[i].chasse && g_sh[i].chasse != g_sh[i].sp) {
-            swprintf(buf, 200, L"PHASE · chasse %ls", nom(g_sh[i].chasse));
+            swprintf(buf, 200, T(L"PHASE · chasse %ls", L"PHASE · hunting %ls"), nom(g_sh[i].chasse));
             texte(dc, f_carte_lbl, C_MAGENTA, cx + S(4), cy + S(174), S(GAL_CW) - S(8), S(14), buf,
                   DT_SINGLELINE | DT_CENTER | DT_END_ELLIPSIS);
         } else
-            texte(dc, f_carte_lbl, C_MUTED, cx, cy + S(174), S(GAL_CW), S(14), L"RENCONTRES", DT_SINGLELINE | DT_CENTER);
+            texte(dc, f_carte_lbl, C_MUTED, cx, cy + S(174), S(GAL_CW), S(14), T(L"RENCONTRES", L"ENCOUNTERS"), DT_SINGLELINE | DT_CENTER);
         swprintf(buf, 200, L"%ls  ·  niv. %d", g_sh[i].date, g_sh[i].lvl);
         texte(dc, f_etat, C_MUTED, cx, cy + S(188), S(GAL_CW), S(14), buf, DT_SINGLELINE | DT_CENTER);
     }
@@ -1322,13 +1329,13 @@ static LRESULT CALLBACK GalProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         int i = GET_Y_LPARAM(lp) < S(GAL_TOP) ? -1 : gal_hit(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
         if (i < 0) return 0;
         HMENU m = CreatePopupMenu();
-        AppendMenuW(m, MF_STRING, 1, L"Supprimer ce shiny (erreur)");
+        AppendMenuW(m, MF_STRING, 1, T(L"Supprimer ce shiny (erreur)", L"Delete this shiny (mistake)"));
         POINT p = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         ClientToScreen(h, &p);
         if (TrackPopupMenu(m, TPM_RETURNCMD, p.x, p.y, 0, h, NULL) == 1) {
             wchar_t q[160];
-            swprintf(q, 160, L"Supprimer %ls (%ls) de vos shinies ?", nom(g_sh[i].sp), g_sh[i].date);
-            if (MessageBoxW(h, q, L"Supprimer", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+            swprintf(q, 160, T(L"Supprimer %ls (%ls) de vos shinies ?", L"Delete %ls (%ls) from your shinies?"), nom(g_sh[i].sp), g_sh[i].date);
+            if (MessageBoxW(h, q, T(L"Supprimer", L"Delete"), MB_YESNO | MB_ICONQUESTION) == IDYES) {
                 memmove(&g_sh[i], &g_sh[i + 1], (g_nsh - i - 1) * sizeof(Shiny));
                 g_nsh--;
                 sauver();
@@ -1363,7 +1370,7 @@ static void ouvrir_galerie(void) {
     AdjustWindowRectEx(&r, st, FALSE, WS_EX_TOPMOST);
     RECT pr; GetWindowRect(g_hwnd, &pr);
     g_gal_scroll = 0;
-    g_gal = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyGalerie", L"✨ Mes shinies", st,
+    g_gal = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyGalerie", T(L"✨ Mes shinies", L"✨ My shinies"), st,
                             pr.right + S(8), pr.top, r.right - r.left, r.bottom - r.top, g_hwnd, NULL, hi, NULL);
     HMODULE dwm = GetModuleHandleW(L"dwmapi.dll");
     if (dwm) {
@@ -1449,7 +1456,7 @@ static void dex_peindre(HWND h) {
     GpPen *ln; GdipCreatePen1(ARGB(200, C_CYAN), 1.0f, 2, &ln);
     GdipDrawLineI(g, ln, 0, S(DEX_TOP) - S(8), W, S(DEX_TOP) - S(8)); GdipDeletePen(ln);
     pokeball(g, S(16), S(14), S(30));
-    const wchar_t *lb[2] = {L"Tous", L"★ Shiny obtenus"};
+    const wchar_t *lb[2] = {T(L"Tous", L"All"), T(L"★ Shiny obtenus", L"★ Caught shiny")};
     int bx = W - S(16);
     for (int i = 1; i >= 0; i--) {
         SIZE sz; SelectObject(dc, f_btn);
@@ -1468,7 +1475,7 @@ static void dex_peindre(HWND h) {
     int nsh = 0;
     for (int n = 1; n <= NB_NOMS; n++) nsh += nb_shiny(g_inv[n]) > 0 || g_possede[g_inv[n]];
     texte(dc, f_nom, C_TEXT, S(54), S(12), W - S(70), S(34), L"POKÉDEX", DT_SINGLELINE);
-    swprintf(buf, 200, L"★ %d / %d en shiny", nsh, NB_NOMS);
+    swprintf(buf, 200, T(L"★ %d / %d en shiny", L"★ %d / %d shiny"), nsh, NB_NOMS);
     texte(dc, f_btn, C_GOLD, S(16), S(58), S(260), S(20), buf, DT_SINGLELINE);
     for (int i = 0; i < 2; i++) {
         SetTextColor(dc, g_dex_filtre == i ? C_GOLD : C_TEXT);
@@ -1486,9 +1493,9 @@ static void dex_peindre(HWND h) {
         texte(dc, f_etat, sh ? C_GOLD : C_TEXT, cx + S(4), cy + S(88), S(DEX_CW) - S(8), S(16), nom(sp),
               DT_SINGLELINE | DT_CENTER | DT_END_ELLIPSIS);
         if (g_possede[sp] && !g_esp[sp]) {
-            texte(dc, f_etat, C_GOLD, cx, cy + S(102), S(DEX_CW), S(14), L"dans votre partie", DT_SINGLELINE | DT_CENTER);
+            texte(dc, f_etat, C_GOLD, cx, cy + S(102), S(DEX_CW), S(14), T(L"dans votre partie", L"in your game"), DT_SINGLELINE | DT_CENTER);
         } else if (g_esp[sp]) {
-            swprintf(buf, 200, L"%d renc.", g_esp[sp]);
+            swprintf(buf, 200, T(L"%d renc.", L"%d enc."), g_esp[sp]);
             texte(dc, f_etat, C_MUTED, cx, cy + S(102), S(DEX_CW), S(14), buf, DT_SINGLELINE | DT_CENTER);
         }
     }
@@ -1578,15 +1585,15 @@ static void ouvrir_dex(void) {
 static void liste_shinies(void) {
     static wchar_t txt[8192];
     txt[0] = 0;
-    if (!g_nsh) wcscpy(txt, L"Aucun shiny pour l'instant — bonne chasse !");
+    if (!g_nsh) wcscpy(txt, T(L"Aucun shiny pour l'instant — bonne chasse !", L"No shiny yet — good luck!"));
     for (int i = g_nsh - 1, k = 0; i >= 0 && k < 40; i--, k++) {
         wchar_t l[160];
-        swprintf(l, 160, L"%ls   %ls   (%d rencontres, niv. %d)\n", g_sh[i].date, nom(g_sh[i].sp), g_sh[i].n,
+        swprintf(l, 160, T(L"%ls   %ls   (%d rencontres, niv. %d)\n", L"%ls   %ls   (%d encounters, Lv. %d)\n"), g_sh[i].date, nom(g_sh[i].sp), g_sh[i].n,
                  g_sh[i].lvl);
         wcscat(txt, l);
     }
-    wcscat(txt, L"\nPour corriger : compteur_shiny.txt, à côté du programme.");
-    MessageBoxW(g_hwnd, txt, L"✨ Mes shinies", MB_OK | MB_TOPMOST);
+    wcscat(txt, T(L"\nPour corriger : compteur_shiny.txt, à côté du programme.", L"\nTo fix: compteur_shiny.txt, next to the program."));
+    MessageBoxW(g_hwnd, txt, T(L"✨ Mes shinies", L"✨ My shinies"), MB_OK | MB_TOPMOST);
 }
 
 /* ================================================================== guide de l'aventure (lu dans la sauvegarde .sav) */
@@ -1611,20 +1618,20 @@ static uint16_t sv_crc16(const uint8_t *d, int n) {
    position 0x19500 (+4 : la zone), divers 0x21100 (+4 : les badges)). 1 si la sauvegarde est lisible. */
 static int lire_save(void) {
     g_sv_ok = 0;
-    if (!g_save_path[0]) { wcscpy(g_sv_err, L"Aucune sauvegarde choisie."); return 0; }
+    if (!g_save_path[0]) { wcscpy(g_sv_err, T(L"Aucune sauvegarde choisie.", L"No save file chosen.")); return 0; }
     WIN32_FILE_ATTRIBUTE_DATA fa;
-    if (!GetFileAttributesExW(g_save_path, GetFileExInfoStandard, &fa)) { wcscpy(g_sv_err, L"Fichier de sauvegarde introuvable."); return 0; }
+    if (!GetFileAttributesExW(g_save_path, GetFileExInfoStandard, &fa)) { wcscpy(g_sv_err, T(L"Fichier de sauvegarde introuvable.", L"Save file not found.")); return 0; }
     g_sv_mtime = ((ULONGLONG)fa.ftLastWriteTime.dwHighDateTime << 32) | fa.ftLastWriteTime.dwLowDateTime;
     FILE *f = _wfopen(g_save_path, L"rb");
-    if (!f) { wcscpy(g_sv_err, L"Impossible d'ouvrir la sauvegarde (le jeu l'écrit peut-être)."); return 0; }
+    if (!f) { wcscpy(g_sv_err, T(L"Impossible d'ouvrir la sauvegarde (le jeu l'écrit peut-être).", L"Can't open the save (the game may be writing it).")); return 0; }
     static uint8_t b[0x26000];
     size_t n = fread(b, 1, sizeof(b), f);
     fclose(f);
-    if (n < sizeof(b)) { wcscpy(g_sv_err, L"Ce fichier n'est pas une sauvegarde de Black 2 / Boundless."); return 0; }
+    if (n < sizeof(b)) { wcscpy(g_sv_err, T(L"Ce fichier n'est pas une sauvegarde de Black 2 / Boundless.", L"This file is not a Black 2 / Boundless save.")); return 0; }
     uint16_t stored = (uint16_t)(b[0x19336] | b[0x19337] << 8);
-    if (sv_crc16(b + 0x18E00, 0x534) != stored) { wcscpy(g_sv_err, L"Ce fichier n'est pas une sauvegarde de Black 2 / Boundless."); return 0; }
+    if (sv_crc16(b + 0x18E00, 0x534) != stored) { wcscpy(g_sv_err, T(L"Ce fichier n'est pas une sauvegarde de Black 2 / Boundless.", L"This file is not a Black 2 / Boundless save.")); return 0; }
     uint32_t cnt = (uint32_t)(b[0x18E04] | b[0x18E05] << 8 | b[0x18E06] << 16 | (uint32_t)b[0x18E07] << 24);
-    if (cnt == 0 || cnt > 6) { wcscpy(g_sv_err, L"La sauvegarde est vide : sauvegarde une fois dans le jeu."); return 0; }
+    if (cnt == 0 || cnt > 6) { wcscpy(g_sv_err, T(L"La sauvegarde est vide : sauvegarde une fois dans le jeu.", L"The save is empty: save once in the game.")); return 0; }
     for (int i = 0; i < 8; i++) {
         uint16_t c = (uint16_t)(b[0x19404 + 2 * i] | b[0x19405 + 2 * i] << 8);
         g_sv_nom[i] = c == 0xFFFF ? 0 : c;
@@ -1644,6 +1651,15 @@ static int lire_save(void) {
     return 1;
 }
 
+/* les types et noms du guide en anglais */
+static const wchar_t *type_txt(const wchar_t *t) {
+    static const wchar_t *fr[] = {L"Acier", L"Combat", L"Eau", L"Glace", L"Insecte", L"Sol", L"Spectre", L"Vol", L"\u00c9lectrik"};
+    static const wchar_t *en[] = {L"Steel", L"Fighting", L"Water", L"Ice", L"Bug", L"Ground", L"Ghost", L"Flying", L"Electric"};
+    if (!g_en || !t) return t;
+    for (int i = 0; i < 9; i++) if (!wcscmp(t, fr[i])) return en[i];
+    return t;
+}
+static const wchar_t *boss_txt(const wchar_t *b) { return g_en && b && !wcscmp(b, L"Ligue de Johto") ? L"Johto League" : b; }
 static int sv_lieu_idx(void) { return g_sv_zone < 0 || g_sv_zone >= NB_ZONES ? 0 : ZONE_LIEU[g_sv_zone]; }
 static const wchar_t *sv_lieu(void) {
     int l = sv_lieu_idx();
@@ -1684,9 +1700,9 @@ static void guide_choisir_save(HWND h) {
     wcscpy(p, g_save_path);
     OPENFILENAMEW o = {sizeof(o)};
     o.hwndOwner = h;
-    o.lpstrFilter = L"Sauvegarde du jeu (*.sav, *.dsv)\0*.sav;*.dsv\0Tous les fichiers\0*.*\0";
+    o.lpstrFilter = T(L"Sauvegarde du jeu (*.sav, *.dsv)\0*.sav;*.dsv\0Tous les fichiers\0*.*\0", L"Game save (*.sav, *.dsv)\0*.sav;*.dsv\0All files\0*.*\0");
     o.lpstrFile = p; o.nMaxFile = MAX_PATH;
-    o.lpstrTitle = L"Choisis la sauvegarde de ta partie (.sav)";
+    o.lpstrTitle = T(L"Choisis la sauvegarde de ta partie (.sav)", L"Pick your game's save file (.sav)");
     o.Flags = OFN_NOCHANGEDIR | OFN_FILEMUSTEXIST;
     if (!GetOpenFileNameW(&o)) return;
     wcscpy(g_save_path, p);
@@ -1738,8 +1754,10 @@ static void guide_peindre(HWND h) {
 
     if (!g_sv_ok) {
         texte(dc, f_info, C_MUTED, p, y, w, S(80),
-              g_save_path[0] ? g_sv_err : L"Le guide lit ta progression (badges, lieu, équipe) dans la sauvegarde de ta partie.\n\n"
+              g_save_path[0] ? g_sv_err : T(L"Le guide lit ta progression (badges, lieu, équipe) dans la sauvegarde de ta partie.\n\n"
                                           L"Choisis ton fichier .sav : celui à côté de ta ROM (melonDS, DeSmuME).",
+                                          L"The guide reads your progress (badges, place, team) from your game's save file.\n\n"
+                                          L"Pick your .sav file: the one next to your game file (melonDS, DeSmuME)."),
               DT_WORDBREAK);
         y += S(96);
     } else {
@@ -1754,19 +1772,19 @@ static void guide_peindre(HWND h) {
         int cw = S(74);
         gp_rrect(g, p + w - cw - S(10), y + S(10), cw, oh - S(20), S(10), ARGB(255, RGB(16, 20, 58)),
                  ARGB(160, over ? C_RED : C_GREEN), 1.2f);
-        if (jo) { if (champ) wcscpy(buf, L"OBJECTIF FINAL DE JOHTO"); else swprintf(buf, 300, L"BADGE DE JOHTO %d", g_gstep + 1); }
-        else if (champ) wcscpy(buf, L"OBJECTIF FINAL"); else swprintf(buf, 300, L"BADGE %d", g_sv_badges + 1);
+        if (jo) { if (champ) wcscpy(buf, T(L"OBJECTIF FINAL DE JOHTO", L"FINAL JOHTO GOAL")); else swprintf(buf, 300, T(L"BADGE DE JOHTO %d", L"JOHTO BADGE %d"), g_gstep + 1); }
+        else if (champ) wcscpy(buf, T(L"OBJECTIF FINAL", L"FINAL GOAL")); else swprintf(buf, 300, L"BADGE %d", g_sv_badges + 1);
         texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), w - cw - S(30), S(14), buf, DT_SINGLELINE);
-        if (jo) { if (champ) wcscpy(buf, L"Ligue de Johto"); else swprintf(buf, 300, L"%ls · %ls", ce->boss, ce->type); }
-        else if (champ) wcscpy(buf, L"Ligue Pokémon · Iris"); else swprintf(buf, 300, L"%ls · %ls", S_->boss, S_->type);
+        if (jo) { if (champ) wcscpy(buf, T(L"Ligue de Johto", L"Johto League")); else swprintf(buf, 300, L"%ls · %ls", ce->boss, type_txt(ce->type)); }
+        else if (champ) wcscpy(buf, T(L"Ligue Pokémon · Iris", L"Pokémon League · Iris")); else swprintf(buf, 300, L"%ls · %ls", S_->boss, type_txt(S_->type));
         texte(dc, f_titre, C_GOLD, p + S(12), y + S(25), w - cw - S(30), S(22), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
         texte(dc, f_info, RGB(200, 205, 232), p + S(12), y + S(47), w - cw - S(30), S(16), jo ? ce->ou : champ ? L"Victory Road" : S_->ou,
               DT_SINGLELINE | DT_END_ELLIPSIS);
         int cx = p + w - cw - S(10);
-        texte(dc, f_carte_lbl, C_MUTED, cx, y + S(14), cw, S(12), jo ? L"TON ÉQUIPE" : L"NIV. MAX", DT_SINGLELINE | DT_CENTER);
+        texte(dc, f_carte_lbl, C_MUTED, cx, y + S(14), cw, S(12), jo ? T(L"TON ÉQUIPE", L"YOUR TEAM") : T(L"NIV. MAX", L"LEVEL CAP"), DT_SINGLELINE | DT_CENTER);
         swprintf(buf, 300, L"%d", jo ? g_sv_top : cap);
         texte(dc, f_titre, over ? C_RED : C_GREEN, cx, y + S(26), cw, S(20), buf, DT_SINGLELINE | DT_CENTER);
-        if (jo) texte(dc, f_etat, C_MUTED, cx, y + S(44), cw, S(14), L"niv. max", DT_SINGLELINE | DT_CENTER);
+        if (jo) texte(dc, f_etat, C_MUTED, cx, y + S(44), cw, S(14), T(L"niv. max", L"top level"), DT_SINGLELINE | DT_CENTER);
         else if (g_sv_top) {
             swprintf(buf, 300, L"%lstoi : %d", over ? L"⚠ " : L"", g_sv_top);
             texte(dc, f_etat, over ? C_RED : C_MUTED, cx, y + S(44), cw, S(14), buf, DT_SINGLELINE | DT_CENTER);
@@ -1776,30 +1794,30 @@ static void guide_peindre(HWND h) {
         /* à faire maintenant */
         const Etape *e = &S_->e[g_gstep];
         int tw = w - S(24);
-        int th = texte_h(dc, f_btn, e->txt, tw);
+        int th = texte_h(dc, f_btn, T(e->txt, e->en), tw);
         int nh = S(74) + th;
         gp_rrect_grad(g, p, y, w, nh, S(12), ARGB(255, RGB(23, 58, 88)), ARGB(255, RGB(18, 42, 68)));
         gp_rrect(g, p, y, w, nh, S(12), 0, ARGB(110, C_CYAN), 1.0f);
-        texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), tw, S(14), L"À FAIRE MAINTENANT", DT_SINGLELINE);
+        texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), tw, S(14), T(L"À FAIRE MAINTENANT", L"DO THIS NOW"), DT_SINGLELINE);
         swprintf(buf, 300, L"%d / %d", g_gstep + 1, S_->n);
         texte(dc, f_carte_lbl, C_CYAN, p + S(12), y + S(10), tw, S(14), buf, DT_SINGLELINE | DT_RIGHT);
         swprintf(buf, 300, L"\u25cf %ls", jo ? e->ou : e->at[0]);
         SIZE sz; SelectObject(dc, f_etat); GetTextExtentPoint32W(dc, buf, (int)wcslen(buf), &sz);
         gp_rrect(g, p + S(12), y + S(28), sz.cx + S(18), S(20), S(10), ARGB(40, C_CYAN), 0, 0);
         texte(dc, f_etat, C_CYAN, p + S(21), y + S(30), sz.cx + S(4), S(16), buf, DT_SINGLELINE);
-        texte(dc, f_btn, C_TEXT, p + S(12), y + S(54), tw, th + S(4), e->txt, DT_WORDBREAK);
+        texte(dc, f_btn, C_TEXT, p + S(12), y + S(54), tw, th + S(4), T(e->txt, e->en), DT_WORDBREAK);
         int by = y + nh - S(12), bw = w - S(24);
         gp_rrect(g, p + S(12), by, bw, S(4), S(2), ARGB(30, RGB(255, 255, 255)), 0, 0);
         if (g_gstep) gp_rrect(g, p + S(12), by, bw * g_gstep / S_->n, S(4), S(2), ARGB(255, C_CYAN), 0, 0);
         y += nh + S(14);
 
         /* toutes les étapes, en frise */
-        texte(dc, f_carte_lbl, C_MUTED, p, y, w, S(14), jo ? L"ÉTAPES DE JOHTO" : L"ÉTAPES JUSQU'AU BADGE", DT_SINGLELINE);
+        texte(dc, f_carte_lbl, C_MUTED, p, y, w, S(14), jo ? T(L"ÉTAPES DE JOHTO", L"JOHTO STEPS") : T(L"ÉTAPES JUSQU'AU BADGE", L"STEPS TO THE BADGE"), DT_SINGLELINE);
         y += S(20);
         for (int i = 0; i < S_->n; i++) {
             int fait = i < g_gstep, cur = i == g_gstep;
             int d = S(20);
-            int lh = texte_h(dc, f_info, S_->e[i].txt, w - S(34)) + S(18);
+            int lh = texte_h(dc, f_info, T(S_->e[i].txt, S_->e[i].en), w - S(34)) + S(18);
             if (i < S_->n - 1) {
                 GpPen *ln; GdipCreatePen1(ARGB(255, RGB(48, 57, 122)), (float)S(2), 2, &ln);
                 GdipDrawLineI(g, ln, p + d / 2, y + d, p + d / 2, y + lh + S(4)); GdipDeletePen(ln);
@@ -1809,19 +1827,21 @@ static void guide_peindre(HWND h) {
             if (fait) wcscpy(buf, L"✓"); else swprintf(buf, 300, L"%d", i + 1);
             texte(dc, f_carte_lbl, fait || cur ? RGB(10, 20, 30) : C_MUTED, p, y + S(3), d, S(14), buf, DT_SINGLELINE | DT_CENTER);
             COLORREF ct = fait ? RGB(110, 116, 160) : cur ? C_CYAN : RGB(200, 205, 232);
-            if (jo) swprintf(buf, 300, L"%ls · %ls", S_->e[i].ou, S_->e[i].boss);
-            else swprintf(buf, 300, L"%ls%ls", S_->e[i].at[0], S_->e[i].opt ? L"  (facultatif)" : L"");
+            if (jo) swprintf(buf, 300, L"%ls · %ls", S_->e[i].ou, boss_txt(S_->e[i].boss));
+            else swprintf(buf, 300, L"%ls%ls", S_->e[i].at[0], S_->e[i].opt ? T(L"  (facultatif)", L"  (optional)") : L"");
             texte(dc, f_etat, ct, p + S(30), y + S(1), w - S(34), S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
             texte(dc, f_info, fait ? RGB(110, 116, 160) : cur ? C_TEXT : RGB(200, 205, 232), p + S(30), y + S(17), w - S(34), lh,
-                  S_->e[i].txt, DT_WORDBREAK);
+                  T(S_->e[i].txt, S_->e[i].en), DT_WORDBREAK);
             y += lh + S(6);
         }
         if (jo) {
-            texte(dc, f_etat, C_MUTED, p, y, w, S(46), L"Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. "
-                  L"Le guide avance avec les lieux où tu sauvegardes. Après les 8 badges, d'après des joueurs : ticket de bateau à Violet City, puis bateau d'Olivine City vers Kanto.", DT_WORDBREAK);
+            texte(dc, f_etat, C_MUTED, p, y, w, S(46), T(L"Johto : ordre des arènes de HeartGold/SoulSilver, Boundless peut le changer. "
+                  L"Le guide avance avec les lieux où tu sauvegardes. Après les 8 badges, d'après des joueurs : ticket de bateau à Violet City, puis bateau d'Olivine City vers Kanto.",
+                  L"Johto: HeartGold/SoulSilver Gym order, Boundless may change it. "
+                  L"The guide moves on with the places where you save. After the 8 badges, according to players: boat ticket in Violet City, then the boat from Olivine City to Kanto."), DT_WORDBREAK);
             y += S(46);
         } else if (g_sv_badges >= 8) {
-            texte(dc, f_etat, C_MUTED, p, y, w, S(30), L"Après la Ligue, Boundless ouvre Johto : le guide y passe dès que tu sauvegardes là-bas.", DT_WORDBREAK);
+            texte(dc, f_etat, C_MUTED, p, y, w, S(30), T(L"Après la Ligue, Boundless ouvre Johto : le guide y passe dès que tu sauvegardes là-bas.", L"After the League, Boundless opens Johto: the guide switches as soon as you save there."), DT_WORDBREAK);
             y += S(30);
         }
     }
@@ -1839,15 +1859,15 @@ static void guide_peindre(HWND h) {
         if (g_sv_ok) {
             FILETIME ft = {(DWORD)g_sv_mtime, (DWORD)(g_sv_mtime >> 32)}, lt; SYSTEMTIME st;
             FileTimeToLocalFileTime(&ft, &lt); FileTimeToSystemTime(&lt, &st);
-            swprintf(buf, 300, L"%ls%ls%ls · %ls · sauvée le %02d/%02d à %02d:%02d", g_sv_nom[0] ? g_sv_nom : L"", g_sv_nom[0] ? L" · " : L"",
-                     sv_lieu()[0] ? sv_lieu() : L"lieu inconnu", fn, st.wDay, st.wMonth, st.wHour, st.wMinute);
+            swprintf(buf, 300, T(L"%ls%ls%ls · %ls · sauvée le %02d/%02d à %02d:%02d", L"%ls%ls%ls · %ls · saved %02d/%02d at %02d:%02d"), g_sv_nom[0] ? g_sv_nom : L"", g_sv_nom[0] ? L" · " : L"",
+                     sv_lieu()[0] ? sv_lieu() : T(L"lieu inconnu", L"unknown place"), fn, st.wDay, st.wMonth, st.wHour, st.wMinute);
         } else swprintf(buf, 300, L"%ls", fn);
         texte(dc, f_etat, C_MUTED, p, fy + S(8), w, S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-        texte(dc, f_etat, C_MUTED, p + S(240), fy + S(36), w - S(240), S(30), L"Se met à jour à chaque sauvegarde en jeu.",
+        texte(dc, f_etat, C_MUTED, p + S(240), fy + S(36), w - S(240), S(30), T(L"Se met à jour à chaque sauvegarde en jeu.", L"Updates every time you save in game."),
               DT_WORDBREAK);
     }
     texte(dc, f_btn, g_g_hover ? C_GOLD : C_TEXT, g_g_btn.left, g_g_btn.top, S(230), S(30),
-          g_save_path[0] ? L"Changer de sauvegarde…" : L"Choisir ma sauvegarde (.sav)…", DT_SINGLELINE | DT_CENTER | DT_VCENTER);
+          g_save_path[0] ? T(L"Changer de sauvegarde…", L"Change save file…") : T(L"Choisir ma sauvegarde (.sav)…", L"Choose my save file (.sav)…"), DT_SINGLELINE | DT_CENTER | DT_VCENTER);
     BitBlt(wdc, 0, 0, W, H, dc, 0, 0, SRCCOPY);
     SelectObject(dc, old); DeleteObject(bmp); DeleteDC(dc);
     EndPaint(h, &ps);
@@ -1909,7 +1929,7 @@ static void ouvrir_guide(void) {
     RECT r = {0, 0, S(420), hh};
     DWORD st = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_THICKFRAME;
     AdjustWindowRectEx(&r, st, FALSE, WS_EX_TOPMOST);
-    g_guide = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyGuide", L"Guide de l'aventure", st,
+    g_guide = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyGuide", T(L"Guide de l'aventure", L"Adventure guide"), st,
                               pr.right + S(8), pr.top, r.right - r.left, r.bottom - r.top, g_hwnd, NULL, hi, NULL);
     HMODULE dwm = GetModuleHandleW(L"dwmapi.dll");
     if (dwm) {
@@ -1987,10 +2007,10 @@ static void remplir_liste(void) {
             if (!(num > 0 && num == n) && !wcsstr(nm, q)) continue;
         }
         int ns = nb_shiny(i);
-        swprintf(ligne, 160, L"#%04d   %ls%ls", n, nom(i), i == g_chasse ? L"   ◄ chasse en cours" : L"");
+        swprintf(ligne, 160, L"#%04d   %ls%ls", n, nom(i), i == g_chasse ? T(L"   ◄ chasse en cours", L"   ◄ current hunt") : L"");
         if (g_esp[i] || ns) {
             wchar_t extra[64];
-            swprintf(extra, 64, L"   ·  %d renc.%ls", g_esp[i], ns ? L"  ★" : L"");
+            swprintf(extra, 64, T(L"   ·  %d renc.%ls", L"   ·  %d enc.%ls"), g_esp[i], ns ? L"  ★" : L"");
             wcscat(ligne, extra);
         }
         int k = (int)SendMessageW(g_liste, LB_ADDSTRING, 0, (LPARAM)ligne);
@@ -2022,7 +2042,7 @@ static LRESULT CALLBACK NomProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 static void nommer(void) {
     int k = (int)SendMessageW(g_liste, LB_GETCURSEL, 0, 0);
-    if (k < 0) { MessageBoxW(g_choix, L"Sélectionnez d'abord un Pokémon dans la liste.", L"Nommer", MB_OK); return; }
+    if (k < 0) { MessageBoxW(g_choix, T(L"Sélectionnez d'abord un Pokémon dans la liste.", L"Select a Pokémon in the list first."), T(L"Nommer", L"Rename"), MB_OK); return; }
     g_nomsp = (int)SendMessageW(g_liste, LB_GETITEMDATA, k, 0);
     HINSTANCE hi = GetModuleHandleW(NULL);
     static int reg = 0;
@@ -2035,14 +2055,14 @@ static void nommer(void) {
     }
     if (g_nomwin) DestroyWindow(g_nomwin);
     RECT pr; GetWindowRect(g_choix, &pr);
-    g_nomwin = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyNom", L"Nommer ce Pokémon", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
+    g_nomwin = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyNom", T(L"Nommer ce Pokémon", L"Rename this Pokémon"), WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
                                pr.left + S(20), pr.top + S(120), S(320), S(140), g_choix, NULL, hi, NULL);
     wchar_t t[80];
-    swprintf(t, 80, L"Nom du Pokémon n°%d :", g_nomsp);
+    swprintf(t, 80, T(L"Nom du Pokémon n°%d :", L"Name of Pokémon no. %d:"), g_nomsp);
     HWND l = CreateWindowExW(0, L"STATIC", t, WS_CHILD | WS_VISIBLE, S(10), S(10), S(290), S(20), g_nomwin, NULL, hi, NULL);
     g_nomedit = CreateWindowExW(0, L"EDIT", g_perso[g_nomsp][0] ? g_perso[g_nomsp] : (g_nomsp <= NB_NOMS ? g_noms[g_nomsp] : L""),
                                 WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL, S(10), S(34), S(290), S(26), g_nomwin, NULL, hi, NULL);
-    HWND b = CreateWindowExW(0, L"BUTTON", L"Enregistrer", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+    HWND b = CreateWindowExW(0, L"BUTTON", T(L"Enregistrer", L"Save"), WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
                              S(10), S(68), S(290), S(28), g_nomwin, (HMENU)ID_NOMOK, hi, NULL);
     SendMessageW(l, WM_SETFONT, (WPARAM)f_btn, TRUE);
     SendMessageW(g_nomedit, WM_SETFONT, (WPARAM)f_info, TRUE);
@@ -2108,7 +2128,7 @@ static void ouvrir_choix(void) {
     }
     RECT pr; GetWindowRect(g_hwnd, &pr);
     int W = S(380), H = S(520);
-    g_choix = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyChoix", L"Choisir mon Pokémon à chasser",
+    g_choix = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyChoix", T(L"Choisir mon Pokémon à chasser", L"Choose the Pokémon to hunt"),
                               WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, pr.right + S(8), pr.top, W, H, g_hwnd, NULL, hi, NULL);
     HMODULE dwm = GetModuleHandleW(L"dwmapi.dll");
     if (dwm) {
@@ -2119,25 +2139,25 @@ static void ouvrir_choix(void) {
     }
     RECT c; GetClientRect(g_choix, &c);
     int m = S(10), w = c.right - 2 * m;
-    HWND t = CreateWindowExW(0, L"STATIC", L"Cliquez sur le Pokémon que vous chassez :", WS_CHILD | WS_VISIBLE,
+    HWND t = CreateWindowExW(0, L"STATIC", T(L"Cliquez sur le Pokémon que vous chassez :", L"Click the Pokémon you are hunting:"), WS_CHILD | WS_VISIBLE,
                              m, m, w, S(20), g_choix, NULL, hi, NULL);
     g_rech = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
                              m, m + S(24), w - S(130), S(26), g_choix, (HMENU)ID_RECH, hi, NULL);
-    SendMessageW(g_rech, EM_SETCUEBANNER, TRUE, (LPARAM)L"Rechercher (nom ou n°)…");
+    SendMessageW(g_rech, EM_SETCUEBANNER, TRUE, (LPARAM)T(L"Rechercher (nom ou n°)…", L"Search (name or no.)…"));
     g_gen = CreateWindowExW(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL,
                             m + w - S(124), m + S(24), S(124), S(300), g_choix, (HMENU)ID_GEN, hi, NULL);
-    const wchar_t *gens[] = {L"Toutes", L"Gén. 1", L"Gén. 2", L"Gén. 3", L"Gén. 4", L"Gén. 5", L"Gén. 6",
-                             L"Gén. 7", L"Gén. 8", L"Gén. 9"};
+    const wchar_t *gens[] = {T(L"Toutes", L"All"), T(L"Gén. 1", L"Gen. 1"), T(L"Gén. 2", L"Gen. 2"), T(L"Gén. 3", L"Gen. 3"), T(L"Gén. 4", L"Gen. 4"), T(L"Gén. 5", L"Gen. 5"), T(L"Gén. 6", L"Gen. 6"),
+                             T(L"Gén. 7", L"Gen. 7"), T(L"Gén. 8", L"Gen. 8"), T(L"Gén. 9", L"Gen. 9")};
     for (int i = 0; i < 10; i++) SendMessageW(g_gen, CB_ADDSTRING, 0, (LPARAM)gens[i]);
     SendMessageW(g_gen, CB_SETCURSEL, 0, 0);
     g_liste = CreateWindowExW(0, L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
                               m, m + S(58), w, c.bottom - m - S(58) - S(44), g_choix, (HMENU)ID_LISTE, hi, NULL);
-    HWND ok = CreateWindowExW(0, L"BUTTON", L"Chasser ce Pokémon", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+    HWND ok = CreateWindowExW(0, L"BUTTON", T(L"Chasser ce Pokémon", L"Hunt this Pokémon"), WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
                               m, c.bottom - S(38), w - S(130) - S(86), S(30), g_choix, (HMENU)ID_OK, hi, NULL);
-    HWND nm = CreateWindowExW(0, L"BUTTON", L"Nommer…", WS_CHILD | WS_VISIBLE,
+    HWND nm = CreateWindowExW(0, L"BUTTON", T(L"Nommer…", L"Rename…"), WS_CHILD | WS_VISIBLE,
                               m + w - S(130) - S(80), c.bottom - S(38), S(80), S(30), g_choix, (HMENU)ID_NOM, hi, NULL);
     SendMessageW(nm, WM_SETFONT, (WPARAM)f_info, TRUE);
-    HWND au = CreateWindowExW(0, L"BUTTON", L"Mode automatique", WS_CHILD | WS_VISIBLE,
+    HWND au = CreateWindowExW(0, L"BUTTON", T(L"Mode automatique", L"Automatic mode"), WS_CHILD | WS_VISIBLE,
                               m + w - S(124), c.bottom - S(38), S(124), S(30), g_choix, (HMENU)ID_AUTO, hi, NULL);
     HWND ctl[] = {t, g_rech, g_gen, g_liste, ok, au};
     for (int i = 0; i < 6; i++) SendMessageW(ctl[i], WM_SETFONT, (WPARAM)(i == 0 ? f_btn : f_info), TRUE);
@@ -2158,14 +2178,14 @@ static void hist_remplir(void) {
         time_t t = (time_t)x->at;
         struct tm *lt = localtime(&t);
         wchar_t l[160], niv[24] = L"";
-        if (x->main) wcscpy(niv, L"ajouté à la main");
-        else if (x->lvl > 0) swprintf(niv, 24, L"niv. %d", x->lvl);
+        if (x->main) wcscpy(niv, T(L"ajouté à la main", L"added by hand"));
+        else if (x->lvl > 0) swprintf(niv, 24, T(L"niv. %d", L"Lv. %d"), x->lvl);
         int n = nat(x->sp);
         swprintf(l, 160, L"%02d:%02d:%02d    #%04d  %ls%ls    %ls", lt ? lt->tm_hour : 0, lt ? lt->tm_min : 0, lt ? lt->tm_sec : 0,
                  n ? n : x->sp, nom(x->sp), x->sh ? L"   \u2605 SHINY" : L"", niv);
         SendMessageW(g_histlist, LB_ADDSTRING, 0, (LPARAM)l);
     }
-    if (!g_nhist) SendMessageW(g_histlist, LB_ADDSTRING, 0, (LPARAM)L"Aucune rencontre pour l'instant.");
+    if (!g_nhist) SendMessageW(g_histlist, LB_ADDSTRING, 0, (LPARAM)T(L"Aucune rencontre pour l'instant.", L"No encounter yet."));
     SendMessageW(g_histlist, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(g_histlist, NULL, TRUE);
 }
@@ -2200,7 +2220,7 @@ static void ouvrir_historique(void) {
         reg = 1;
     }
     RECT pr; GetWindowRect(g_hwnd, &pr);
-    g_histwin = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyHist", L"Historique des rencontres",
+    g_histwin = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyHist", T(L"Historique des rencontres", L"Encounter history"),
                                 WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME, pr.right + S(8), pr.top, S(420), S(480),
                                 g_hwnd, NULL, hi, NULL);
     HMODULE dwm = GetModuleHandleW(L"dwmapi.dll");
@@ -2210,7 +2230,7 @@ static void ouvrir_historique(void) {
         BOOL on = TRUE;
         if (f) { f(g_histwin, 20, &on, sizeof(on)); f(g_histwin, 19, &on, sizeof(on)); }
     }
-    HWND t = CreateWindowExW(0, L"STATIC", L"Les 50 dernières rencontres comptées (les dresseurs ne comptent pas) :",
+    HWND t = CreateWindowExW(0, L"STATIC", T(L"Les 50 dernières rencontres comptées (les dresseurs ne comptent pas) :", L"The last 50 encounters counted (trainers never count):"),
                              WS_CHILD | WS_VISIBLE | SS_ENDELLIPSIS, S(10), S(10), S(390), S(20), g_histwin, NULL, hi, NULL);
     SendMessageW(t, WM_SETFONT, (WPARAM)f_info, TRUE);
     g_histlist = CreateWindowExW(0, L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOINTEGRALHEIGHT | LBS_NOSEL,
@@ -2227,7 +2247,7 @@ static void ouvrir_historique(void) {
 static int choisir_fichier(HWND h, wchar_t *out, int enregistrer) {
     OPENFILENAMEW o = {sizeof(o)};
     o.hwndOwner = h;
-    o.lpstrFilter = L"Sauvegarde du compteur (*.txt)\0*.txt\0Tous les fichiers\0*.*\0";
+    o.lpstrFilter = T(L"Sauvegarde du compteur (*.txt)\0*.txt\0Tous les fichiers\0*.*\0", L"Counter backup (*.txt)\0*.txt\0All files\0*.*\0");
     o.lpstrFile = out; o.nMaxFile = MAX_PATH;
     o.lpstrDefExt = L"txt";
     o.Flags = OFN_NOCHANGEDIR | (enregistrer ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST);
@@ -2240,8 +2260,8 @@ static void sauvegarde_export(HWND h) {
     sauver();
     if (!choisir_fichier(h, dst, 1)) return;
     if (CopyFileW(g_fichier, dst, FALSE))
-        MessageBoxW(h, L"Chiffres sauvegardés. Gardez ce fichier : « Restaurer une sauvegarde » les remet.", L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
-    else MessageBoxW(h, L"La sauvegarde a échoué (dossier protégé ?).", L"Compteur Shiny", MB_OK | MB_ICONWARNING);
+        MessageBoxW(h, T(L"Chiffres sauvegardés. Gardez ce fichier : « Restaurer une sauvegarde » les remet.", L"Numbers backed up. Keep this file: \"Restore a backup\" brings them back."), L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
+    else MessageBoxW(h, T(L"La sauvegarde a échoué (dossier protégé ?).", L"The backup failed (protected folder?)."), L"Compteur Shiny", MB_OK | MB_ICONWARNING);
 }
 static void sauvegarde_import(HWND h) {
     wchar_t src[MAX_PATH] = L"";
@@ -2250,19 +2270,19 @@ static void sauvegarde_import(HWND h) {
     wchar_t l[64] = L"";
     int ok = f && fgetws(l, 64, f) && wcsncmp(l, L"total=", 6) == 0;
     if (f) fclose(f);
-    if (!ok) { MessageBoxW(h, L"Ce fichier n'est pas une sauvegarde du compteur.", L"Compteur Shiny", MB_OK | MB_ICONWARNING); return; }
-    if (MessageBoxW(h, L"Remplacer tous les chiffres actuels par ceux de cette sauvegarde ?", L"Compteur Shiny",
+    if (!ok) { MessageBoxW(h, T(L"Ce fichier n'est pas une sauvegarde du compteur.", L"This file is not a counter backup."), L"Compteur Shiny", MB_OK | MB_ICONWARNING); return; }
+    if (MessageBoxW(h, T(L"Remplacer tous les chiffres actuels par ceux de cette sauvegarde ?", L"Replace all current numbers with the ones from this backup?"), L"Compteur Shiny",
                     MB_YESNO | MB_ICONQUESTION) != IDYES) return;
     wchar_t bak[MAX_PATH]; wcscpy(bak, g_fichier); wcscat(bak, L".avant_restauration");
     CopyFileW(g_fichier, bak, FALSE);   /* (au cas où) */
-    if (!CopyFileW(src, g_fichier, FALSE)) { MessageBoxW(h, L"La restauration a échoué.", L"Compteur Shiny", MB_OK | MB_ICONWARNING); return; }
+    if (!CopyFileW(src, g_fichier, FALSE)) { MessageBoxW(h, T(L"La restauration a échoué.", L"The restore failed."), L"Compteur Shiny", MB_OK | MB_ICONWARNING); return; }
     memset(g_esp, 0, sizeof(g_esp)); memset(g_dep, 0, sizeof(g_dep)); memset(g_temps, 0, sizeof(g_temps));
     memset(g_possede, 0, sizeof(g_possede));
     g_total = 0; g_nsh = 0; g_nhist = 0; g_chasse = 0; g_verrou = 0;
     charger();
     if (g_histwin) hist_remplir();
     if (g_gal) InvalidateRect(g_gal, NULL, FALSE);
-    MessageBoxW(h, L"Chiffres restaurés.", L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
+    MessageBoxW(h, T(L"Chiffres restaurés.", L"Numbers restored."), L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
 }
 
 static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
@@ -2306,24 +2326,26 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_RBUTTONUP: {
         HMENU m = CreatePopupMenu(), mt = CreatePopupMenu();
         int taux[] = {171, 512, 8192, 2731, 4096, 1365};
-        const wchar_t *lt[] = {L"1/171  (Boundless + Charme Chroma)", L"1/512  (Boundless sans charme)", L"1/8192  (jeu original)",
-                               L"1/2731  (jeu original + Charme Chroma)", L"1/4096", L"1/1365  (1/4096 + Charme Chroma)"};
+        const wchar_t *lt[] = {T(L"1/171  (Boundless + Charme Chroma)", L"1/171  (Boundless + Shiny Charm)"), T(L"1/512  (Boundless sans charme)", L"1/512  (Boundless without charm)"), T(L"1/8192  (jeu original)", L"1/8192  (original game)"),
+                               T(L"1/2731  (jeu original + Charme Chroma)", L"1/2731  (original game + Shiny Charm)"), L"1/4096", T(L"1/1365  (1/4096 + Charme Chroma)", L"1/1365  (1/4096 + Shiny Charm)")};
         for (int i = 0; i < 6; i++) AppendMenuW(mt, MF_STRING | (g_taux == taux[i] ? MF_CHECKED : 0), 100 + i, lt[i]);
-        AppendMenuW(m, MF_POPUP, (UINT_PTR)mt, L"Taux shiny de votre jeu");
+        AppendMenuW(m, MF_STRING, 12, g_en ? L"Langue : Français" : L"Language: English");
+        AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+        AppendMenuW(m, MF_POPUP, (UINT_PTR)mt, T(L"Taux shiny de votre jeu", L"Shiny odds of your game"));
         AppendMenuW(m, MF_STRING | (g_pause ? MF_CHECKED : 0), 1, L"Pause\tCtrl+F11");
-        AppendMenuW(m, MF_STRING | (g_muet ? MF_CHECKED : 0), 5, L"Couper le son");
-        AppendMenuW(m, MF_STRING | (g_nospoil ? MF_CHECKED : 0), 6, L"No spoil (shiny révélé après 8 s)");
+        AppendMenuW(m, MF_STRING | (g_muet ? MF_CHECKED : 0), 5, T(L"Couper le son", L"Mute"));
+        AppendMenuW(m, MF_STRING | (g_nospoil ? MF_CHECKED : 0), 6, T(L"No spoil (shiny révélé après 8 s)", L"No spoil (shiny revealed after 8 s)"));
         
         AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-        AppendMenuW(m, MF_STRING, 8, L"Historique des rencontres…");
-        AppendMenuW(m, MF_STRING, 9, L"Sauvegarder mes chiffres…");
-        AppendMenuW(m, MF_STRING, 10, L"Restaurer une sauvegarde…");
+        AppendMenuW(m, MF_STRING, 8, T(L"Historique des rencontres…", L"Encounter history…"));
+        AppendMenuW(m, MF_STRING, 9, T(L"Sauvegarder mes chiffres…", L"Back up my numbers…"));
+        AppendMenuW(m, MF_STRING, 10, T(L"Restaurer une sauvegarde…", L"Restore a backup…"));
         AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-        AppendMenuW(m, MF_STRING, 3, L"Raccourcis clavier…");
+        AppendMenuW(m, MF_STRING, 3, T(L"Raccourcis clavier…", L"Keyboard shortcuts…"));
         AppendMenuW(m, MF_STRING | (demarrage_actif() ? MF_CHECKED : 0), 7,
-                    L"S'ouvrir tout seul avec mes jeux (Souldew, melonDS…)");
-        AppendMenuW(m, MF_STRING, 4, L"Ouvrir le dossier du compteur");
-        AppendMenuW(m, MF_STRING, 11, L"À propos…");
+                    T(L"S'ouvrir tout seul avec mes jeux (Souldew, melonDS…)", L"Open by itself with my games (Souldew, melonDS…)"));
+        AppendMenuW(m, MF_STRING, 4, T(L"Ouvrir le dossier du compteur", L"Open the counter folder"));
+        AppendMenuW(m, MF_STRING, 11, T(L"À propos…", L"About…"));
         POINT p = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         ClientToScreen(h, &p);
         int c = TrackPopupMenu(m, TPM_RETURNCMD, p.x, p.y, 0, h, NULL);
@@ -2332,25 +2354,39 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         else if (c == 1) g_pause = !g_pause;
         else if (c == 5) g_muet = !g_muet;
         else if (c == 6) g_nospoil = !g_nospoil;
-        else if (c == 2 && g_chasse && MessageBoxW(h, L"Remettre la chaîne et le temps de cette chasse à zéro ?",
+        else if (c == 2 && g_chasse && MessageBoxW(h, T(L"Remettre la chaîne et le temps de cette chasse à zéro ?", L"Reset the chain and time of this hunt to zero?"),
                                                      L"Compteur Shiny", MB_YESNO | MB_ICONQUESTION) == IDYES) {
             g_dep[g_chasse] = 0; g_temps[g_chasse] = 0;
         } else if (c == 3)
-            MessageBoxW(h, L"Le comptage est 100 % automatique. Raccourcis utilisables en jeu :\n\n"
+            MessageBoxW(h, T(L"Le comptage est 100 % automatique. Raccourcis utilisables en jeu :\n\n"
                            L"Ctrl+F11\tPause / reprise\nCtrl+F12\tMode mini\n\n"
                            L"Son : mettez un fichier « shiny.wav » à côté du programme pour remplacer la mélodie.",
-                        L"Raccourcis clavier", MB_OK | MB_ICONINFORMATION);
+                           L"Counting is 100% automatic. Shortcuts you can use in game:\n\n"
+                           L"Ctrl+F11\tPause / resume\nCtrl+F12\tMini mode\n\n"
+                           L"Sound: put a \"shiny.wav\" file next to the program to replace the tune."),
+                        T(L"Raccourcis clavier", L"Keyboard shortcuts"), MB_OK | MB_ICONINFORMATION);
         else if (c == 7) {
             int on = !demarrage_actif();
             demarrage_regler(on);
-            MessageBoxW(h, on ? L"C'est activé !\n\nLe compteur démarre discrètement avec Windows (icône près de l'horloge) "
+            MessageBoxW(h, on ? T(L"C'est activé !\n\nLe compteur démarre discrètement avec Windows (icône près de l'horloge) "
                                 L"et sa fenêtre apparaît toute seule dès que vous lancez Souldew, melonDS ou DeSmuME. "
-                                L"Elle se cache quand vous fermez le jeu."
-                              : L"Désactivé : le compteur ne démarre plus avec Windows.",
+                                L"Elle se cache quand vous fermez le jeu.",
+                                L"It's on!\n\nThe counter starts quietly with Windows (icon next to the clock) "
+                                L"and its window shows up by itself as soon as you start Souldew, melonDS or DeSmuME. "
+                                L"It hides when you close the game.")
+                              : T(L"Désactivé : le compteur ne démarre plus avec Windows.", L"Off: the counter no longer starts with Windows."),
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
         } else if (c == 11)
-            MessageBoxW(h, L"Compteur Shiny v1.0\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny",
-                        L"À propos", MB_OK | MB_ICONINFORMATION);
+            MessageBoxW(h, T(L"Compteur Shiny v1.1\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.1\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
+                        T(L"À propos", L"About"), MB_OK | MB_ICONINFORMATION);
+        else if (c == 12) {
+            g_en = !g_en;
+            if (g_gal) InvalidateRect(g_gal, NULL, FALSE);
+            if (g_dex) InvalidateRect(g_dex, NULL, FALSE);
+            if (g_guide) { SetWindowTextW(g_guide, T(L"Guide de l'aventure", L"Adventure guide")); InvalidateRect(g_guide, NULL, FALSE); }
+            if (g_histwin) { SetWindowTextW(g_histwin, T(L"Historique des rencontres", L"Encounter history")); hist_remplir(); }
+            if (g_choix) { DestroyWindow(g_choix); }
+        }
         else if (c == 8) ouvrir_historique();
         else if (c == 9) sauvegarde_export(h);
         else if (c == 10) { sauvegarde_import(h); InvalidateRect(h, NULL, FALSE); return 0; }
@@ -2454,7 +2490,10 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, PWSTR cmd, int show) {
     HDC sdc = GetDC(NULL);
     g_dpi = GetDeviceCaps(sdc, LOGPIXELSY);
     ReleaseDC(NULL, sdc);
-    for (int i = 0; i < NB_NOMS; i++) MultiByteToWideChar(CP_UTF8, 0, NOMS_UTF8[i], -1, g_noms[i + 1], 40);
+    for (int i = 0; i < NB_NOMS; i++) {
+        MultiByteToWideChar(CP_UTF8, 0, NOMS_UTF8[i], -1, g_noms[i + 1], 40);
+        MultiByteToWideChar(CP_UTF8, 0, NOMS_EN_UTF8[i], -1, g_noms_en[i + 1], 40);
+    }
     GetModuleFileNameW(NULL, g_fichier, MAX_PATH);
     wchar_t *sl = wcsrchr(g_fichier, L'\\');
     wcscpy(sl ? sl + 1 : g_fichier, L"compteur_shiny.txt");
