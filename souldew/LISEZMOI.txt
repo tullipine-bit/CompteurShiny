@@ -6,6 +6,13 @@ Un compteur de shiny integre a Souldew : il compte tout seul les rencontres
 sauvages, la chaine, les shinies trouves, avec alerte, Pokedex, historique et
 liste des Pokemon de la zone.
 
+NOUVEAU (v1.2)
+- Onglet "Ou trouver" : ou vit chaque Pokemon, route par route, lu dans ta
+  ROM (si ton jeu est randomise, ce sont TES Pokemon).
+- Onglet "Equipes" : les equipes de Coup Critique (coupcritique.fr), avec
+  la fiche complete et "Copier pour Showdown". Internet necessaire.
+- Chaque onglet se baisse (fleche) ou se ferme (croix).
+
 INSTALLATION
 1. Installe Souldew 3.3.2 (https://github.com/souldewapp/souldew/releases)
    si ce n'est pas deja fait, et lance-le une fois.

@@ -8,6 +8,8 @@ import { Sprite } from './ui.mjs';
 import { speciesName, FAKEMON } from './data.mjs';
 import { wildBattle } from './missed.mjs';
 import { GuidePanel, GUIDE_CSS } from './shinyguide.mjs';
+import { TeamsPanel, CC_CSS } from './ccteams.mjs';
+import { WherePanel, WHERE_CSS } from './shinywhere.mjs';
 
 const KEY = 'souldew.shinyCounter.v1';
 /** La langue de l'affichage ('fr' | 'en') : le réglage du compteur (bouton FR/EN), gardé avec ses chiffres. */
@@ -382,12 +384,24 @@ const CSS = `
 .scx .setl label.ck{flex-direction:row;align-items:center;gap:8px;font-weight:700}
 .scx .setl select{font:inherit;background:#1e2450;color:#e9ecff;border:1px solid #34408a;border-radius:6px;padding:6px 8px}.scx .pkb button:disabled{opacity:.5;cursor:default}`;
 
+const PW_CSS = `
+.scx .pw{margin-top:10px}
+.scx .pw .pbar{display:flex;align-items:center;gap:6px;background:#1e2450;border:1px solid #34407e;border-radius:12px 12px 0 0;padding:5px 6px 5px 12px}
+.scx .pw.fold .pbar{border-radius:12px}
+.scx .pw .pbar b{flex:1;font-size:13px;font-weight:900;color:#ffd447}
+.scx .pw .pbar button{font:inherit;font-size:12px;font-weight:800;background:#2a3270;color:#e9ecff;border:1px solid #3a4590;border-radius:8px;padding:4px 10px;cursor:pointer}
+.scx .pw .pbar button:hover{border-color:#3be3ff}
+.scx .pw .pbar button.x{padding:4px 9px}
+.scx .pw .pbar button.x:hover{background:#ff4f6d;border-color:#ff4f6d}
+.scx .pw.fold .pin{display:none}
+.scx .pw .pin>.panel,.scx .pw .pin>.pk{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}`;
+
 function useCss() {
   useEffect(() => {
     if (document.getElementById('scx-css')) return;
     const s = document.createElement('style');
     s.id = 'scx-css';
-    s.textContent = CSS + GUIDE_CSS;
+    s.textContent = CSS + GUIDE_CSS + CC_CSS + PW_CSS + WHERE_CSS;
     document.head.appendChild(s);
   }, []);
 }
@@ -395,6 +409,8 @@ function useCss() {
 const fmtDate = (iso) => {
   try { const d = new Date(iso); return `${d.toLocaleDateString(LOC())} ${d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })}`; } catch { return ''; }
 };
+
+const TITRES = () => ({ pick: tr('Choisir', 'Choose'), dex: 'Pokédex', gal: tr('Mes shinies', 'My shinies'), hist: tr('Historique', 'History'), guide: 'Guide', where: tr('Où trouver', 'Where to find'), teams: tr('Équipes', 'Teams'), set: tr('Réglages', 'Settings') });
 
 /** La fenêtre du compteur, dans la carte « lieu » de souldew. */
 export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, team = null, badges = null }) {
@@ -418,7 +434,8 @@ export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, te
   const name = (s) => d.noms?.[s] || speciesName(s, LANG) || `#${s}`;
   const hit = counter.hit && Date.now() - counter.hit.at < 9000 ? counter.hit : null;
   const flash = counter.hit && Date.now() - counter.hit.at < 2400;
-  const tog = (k) => setOpen(open === k ? '' : k);
+  const [fold, setFold] = useState(false); // l'onglet ouvert est « baissé » (replié sur sa barre)
+  const tog = (k) => { setFold(false); setOpen(open === k ? '' : k); };
 
   const t = sp ? (d.temps[sp] || 0) / 1000 : 0, h = t / 3600, chain = sp ? d.dep[sp] || 0 : 0;
   const vit = h > 0.01 ? chain / h : 0;
@@ -465,14 +482,23 @@ export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, te
         <button class=${open === 'gal' ? 'on' : ''} onClick=${() => tog('gal')}>${tr('Mes shinies', 'My shinies')}</button>
         <button class=${open === 'hist' ? 'on' : ''} onClick=${() => tog('hist')}>${tr('Historique', 'History')}</button>
         <button class=${open === 'guide' ? 'on' : ''} onClick=${() => tog('guide')}>Guide</button>
+        <button class=${open === 'where' ? 'on' : ''} title=${tr('Où vit chaque Pokémon dans ton jeu, route par route', 'Where each Pokémon lives in your game, route by route')} onClick=${() => tog('where')}>${tr('Où trouver', 'Where')}</button>
+        <button class=${open === 'teams' ? 'on' : ''} title=${tr('Équipes stratégiques de Coup Critique', 'Strategy teams from Coup Critique')} onClick=${() => tog('teams')}>${tr('Équipes', 'Teams')}</button>
         <button class=${d.muet ? 'on' : ''} onClick=${() => counter.toggle('muet')}>${d.muet ? tr('Son coupé', 'Muted') : tr('Son', 'Sound')}</button>
         <button class=${d.nospoil ? 'on' : ''} title=${tr('L\'alerte shiny arrive 8 s après le début du combat', 'The shiny alert comes 8 s after the battle starts')} onClick=${() => counter.toggle('nospoil')}>${d.nospoil ? tr('No spoil : oui', 'No spoil: on') : 'No spoil'}</button>`}
       ${!mini && html`<button class=${open === 'set' ? 'on' : ''} title=${tr('Réglages', 'Settings')} onClick=${() => tog('set')}>⚙</button>`}
       <button onClick=${() => { setMini(!mini); setOpen(''); }}>${mini ? tr('Agrandir', 'Expand') : 'Mini'}</button>
     </div>
+    ${!mini && open && html`<div class=${`pw${fold ? ' fold' : ''}`}>
+      <div class="pbar"><b>${TITRES()[open] || ''}</b>
+        <button title=${fold ? tr('Rouvrir l\'onglet', 'Open the tab again') : tr('Baisser l\'onglet (il garde sa place)', 'Fold the tab (it keeps its place)')} onClick=${() => setFold(!fold)}>${fold ? tr('▾ Ouvrir', '▾ Open') : tr('▴ Baisser', '▴ Fold')}</button>
+        <button class="x" title=${tr('Fermer l\'onglet', 'Close the tab')} onClick=${() => setOpen('')}>✕</button></div>
+      <div class="pin">
     ${!mini && open === 'pick' && html`<${PickList} counter=${counter} gen=${gen} zone=${zone} name=${name} onDone=${() => setOpen('')} />`}
     ${!mini && open === 'dex' && html`<${DexPanel} counter=${counter} gen=${gen} name=${name} onDone=${() => setOpen('')} />`}
     ${!mini && open === 'guide' && html`<${GuidePanel} counter=${counter} badges=${badges} place=${here?.name || ''} team=${team} rom=${rom} zone=${here?.map ?? null} />`}
+    ${!mini && open === 'where' && html`<${WherePanel} counter=${counter} rom=${rom} here=${here} gen=${gen} name=${name} />`}
+    ${!mini && open === 'teams' && html`<${TeamsPanel} hunt=${sp ? name(sp) : ''} team=${(team || []).filter((x) => x?.species && !x.isEgg).map((x) => name(x.species))} />`}
     ${!mini && open === 'hist' && html`<div class="panel">
       <h3>${tr('Historique', 'History')}</h3>
       <div class="sub">${tr('Les dernières rencontres comptées (les combats de dresseurs ne comptent pas)', 'The last encounters counted (trainer battles never count)')}</div>
@@ -510,6 +536,7 @@ export function ShinyCounterCard({ counter, gen = 5, here = null, rom = null, te
         ${s.chasse && s.chasse !== s.sp ? html`<small class="p">${tr(`PHASE · chasse ${name(s.chasse)}`, `PHASE · hunting ${name(s.chasse)}`)}</small>` : html`<small>${tr('RENCONTRES', 'ENCOUNTERS')}</small>`}
         <small>${fmtDate(s.date)}${s.lvl ? tr(` · niv. ${s.lvl}`, ` · Lv. ${s.lvl}`) : ''}</small></div>`)}</div>
     </div>`}
+      </div></div>`}
   </div>`;
 }
 

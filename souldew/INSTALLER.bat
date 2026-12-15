@@ -29,6 +29,9 @@ if not exist "%SAV%" (
   copy /y "%APP%\shared\live\parse.mjs" "%SAV%\shared\live\" >nul
   copy /y "%APP%\server\lib\romloc.mjs" "%SAV%\server\lib\" >nul
 )
+if not exist "%SAV%\server\app.mjs" (
+  findstr /c:"ccGet" "%APP%\server\app.mjs" >nul || copy /y "%APP%\server\app.mjs" "%SAV%\server\" >nul
+)
 xcopy /e /y /q "%~dp0fichiers\*" "%APP%\" >nul
 if errorlevel 1 (
   echo La copie a echoue. Essaie avec un clic droit sur ce fichier, puis "Executer en tant qu'administrateur".

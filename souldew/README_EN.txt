@@ -7,6 +7,13 @@ the shinies found, with alerts, Pokedex, history, adventure guide (Unova + Johto
 and the list of the Pokemon of your area.
 ENGLISH: click "EN" at the top of the counter (or Settings > English).
 
+NEW (v1.2)
+- "Where to find" tab: where each Pokemon lives, route by route, read from
+  your ROM (randomized games show YOUR Pokemon).
+- "Teams" tab: strategy teams from Coup Critique (coupcritique.fr), full
+  team sheet and "Copy for Showdown". Needs internet.
+- Every tab can be folded (arrow) or closed (cross).
+
 INSTALL
 1. Install Souldew 3.3.2 (https://github.com/souldewapp/souldew/releases)
    if needed, and start it once.

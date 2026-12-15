@@ -9,6 +9,8 @@ if not errorlevel 1 ( echo Ferme d'abord Souldew completement. & pause & exit /b
 xcopy /e /y /q "%SAV%\*" "%APP%\" >nul
 del /q "%APP%\web\lib\shinycounter.mjs" 2>nul
 del /q "%APP%\web\lib\shinyguide.mjs" 2>nul
+del /q "%APP%\web\lib\ccteams.mjs" 2>nul
+del /q "%APP%\web\lib\shinywhere.mjs" 2>nul
 rmdir /s /q "%SAV%"
 echo Souldew est revenu comme avant.
 pause

@@ -19,6 +19,9 @@ Il existe en deux versions :
 | Plusieurs fenêtres d'émulateur en même temps | ✅ | — |
 | Guide de l'aventure | ✅ d'après ta sauvegarde `.sav` | ✅ en direct |
 | Pokémon de la zone (avec % d'apparition) | — | ✅ |
+| **Où trouver** : chaque Pokémon, route par route (même randomisé) | — | ✅ |
+| **Équipes** de Coup Critique (recherche, fiches, copie Showdown) | — | ✅ |
+| Onglets à baisser / fermer | — | ✅ |
 
 ## Télécharger
 
@@ -40,11 +43,18 @@ Windows peut afficher « Windows a protégé votre ordinateur » (programme non 
 4. **Le shiny** – bannière, son, notification (**No spoil** : 8 s de délai). Autre espèce = **phase**, la chaîne continue. Tout est gardé dans **Mes shinies**.
 5. **La collection** – **Pokédex** (étoile = déjà eu en shiny) et son onglet **★ Mes shinies** (numéro, rencontres, date, « dans ma partie »).
 6. **Le Guide** – prochain badge, niveau max et étape à faire. Souldew : en direct. Programme Windows : choisis ta sauvegarde `.sav` (mise à jour à chaque sauvegarde en jeu).
-7. **Garder ses chiffres** – clic droit → *Sauvegarder mes chiffres* (programme), bouton ⚙ → 💾 (Souldew, avant chaque mise à jour).
+7. **Où trouver** (Souldew) – *Par Pokémon* : tous les lieux où il vit (méthode, niveaux, %), bouton 🎯 Chasser. *Par lieu* : tous les Pokémon d'une route. C'est lu dans **ta** ROM : si ton jeu est randomisé, ce sont **tes** Pokémon, même sur les routes pas encore visitées.
+8. **Équipes** (Souldew) – cherche un Pokémon (ex. *Amphinobi*) parmi les équipes de [Coup Critique](https://www.coupcritique.fr), clique pour voir la fiche (objets, talents, EVs, attaques) et **📋 Copier pour Showdown**. Internet nécessaire.
+9. **Les onglets** – chaque onglet a une barre : **▴ Baisser** pour le replier, **✕** pour le fermer.
+10. **Garder ses chiffres** – clic droit → *Sauvegarder mes chiffres* (programme), bouton ⚙ → 💾 (Souldew, avant chaque mise à jour).
 
 | Choisir (Cette zone) | Mes shinies | Guide |
 |---|---|---|
 | ![Choisir](docs/images/zone.webp) | ![Mes shinies](docs/images/galerie.webp) | ![Guide](docs/images/guide.webp) |
+
+| Où trouver (par Pokémon) | Où trouver (par lieu) | Équipes (Coup Critique) |
+|---|---|---|
+| ![Où trouver](docs/images/ou-trouver.webp) | ![Par lieu](docs/images/ou-trouver-lieu.webp) | ![Équipes](docs/images/equipe-fiche.webp) |
 
 Le site avec le tutoriel illustré : **https://tullipine-bit.github.io/CompteurShiny/**
 
@@ -78,6 +88,8 @@ cd betacompteur
 
 - `web/lib/shinycounter.mjs` : le compteur (nouveau) ;
 - `web/lib/shinyguide.mjs` : le guide de l'aventure (nouveau) ;
+- `web/lib/shinywhere.mjs` : l'onglet « Où trouver », lu dans les tables de rencontres de la ROM (nouveau) ;
+- `web/lib/ccteams.mjs` : l'onglet « Équipes » (Coup Critique) (nouveau) ; `server/app.mjs` : deux routes `/api/cc/…` qui interrogent coupcritique.fr (cache de 10 minutes) ;
 - `web/views/play.mjs`, `web/views/location.mjs`, `shared/live/romloc.mjs`, `shared/live/parse.mjs`, `server/lib/romloc.mjs` : les petites modifications pour brancher le compteur (marquées « ajout compteur shiny »).
 
 Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALLER.bat` si la nouvelle version est compatible.
@@ -92,6 +104,9 @@ Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALL
 - Shiny alert: banner, sound, Windows notification, "No spoil" mode. Uses the game's exact shiny rule: no false shinies.
 - Pokédex with a ★ My shinies tab, shiny gallery, history, −1 / +1 buttons, backup / restore of your numbers.
 - **Adventure guide**: next badge, level cap and next story step, for Unova and Johto.
+- **Where to find** (Souldew): every wild Pokémon of *your* ROM, route by route — randomized games included.
+- **Teams** (Souldew): search the strategy teams of [Coup Critique](https://www.coupcritique.fr), open a team sheet, copy it for Showdown.
+- Every tab can be folded (▴) or closed (✕).
 - **Interface in English or French**: right-click the window → "Language: English" (Windows app), or the **EN** button at the top of the counter (Souldew).
 
 **Downloads:** [BetaCompteur.zip](https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/BetaCompteur.zip) (Windows app for melonDS / DeSmuME) · [CompteurShiny-Souldew.zip](https://github.com/tullipine-bit/CompteurShiny/releases/latest/download/CompteurShiny-Souldew.zip) (built into Souldew 3.3.2) · each zip has a `README_EN.txt`.
@@ -103,6 +118,9 @@ It never modifies your game or your save. GPL-3.0 license.
 ---
 
 ## Auteur et licence
+
+Les équipes de l'onglet **Équipes** appartiennent à leurs auteurs et à [Coup Critique](https://www.coupcritique.fr) : chaque fiche renvoie vers sa page d'origine.
+
 
 Compteur Shiny a été créé par **tullipine-bit**. © 2026 tullipine-bit.
 
