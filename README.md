@@ -19,7 +19,7 @@ Il existe en deux versions :
 | Plusieurs fenêtres d'émulateur en même temps | ✅ | — |
 | Guide de l'aventure | — | ✅ en direct |
 | Pokémon de la zone (avec % d'apparition) | — | ✅ |
-| **Où trouver** : chaque Pokémon, route par route (même randomisé) | — | ✅ |
+| **Où trouver** : chaque Pokémon, route par route (même randomisé) | ✅ (choisis ta ROM `.nds`) | ✅ |
 | **Équipes** de Coup Critique (recherche, fiches, copie Showdown) | ✅ | ✅ |
 | Onglets à baisser / fermer | — | ✅ |
 
@@ -43,7 +43,7 @@ Windows peut afficher « Windows a protégé votre ordinateur » (programme non 
 4. **Le shiny** – bannière, son, notification (**No spoil** : 8 s de délai). Autre espèce = **phase**, la chaîne continue. Tout est gardé dans **Mes shinies**.
 5. **La collection** – **Pokédex** (étoile = déjà eu en shiny) et son onglet **★ Mes shinies** (numéro, rencontres, date, « dans ma partie »).
 6. **Le Guide** – prochain badge, niveau max et étape à faire. Souldew : en direct. Programme Windows : choisis ta sauvegarde `.sav` (mise à jour à chaque sauvegarde en jeu).
-7. **Où trouver** (Souldew) – *Par Pokémon* : tous les lieux où il vit (méthode, niveaux, %), bouton 🎯 Chasser. *Par lieu* : tous les Pokémon d'une route. C'est lu dans **ta** ROM : si ton jeu est randomisé, ce sont **tes** Pokémon, même sur les routes pas encore visitées.
+7. **Où trouver** (Souldew et BetaCompteur, qui te demande ta ROM `.nds` une fois) – *Par Pokémon* : tous les lieux où il vit (méthode, niveaux, %), bouton 🎯 Chasser. *Par lieu* : tous les Pokémon d'une route. C'est lu dans **ta** ROM : si ton jeu est randomisé, ce sont **tes** Pokémon, même sur les routes pas encore visitées.
 8. **Équipes** (Souldew et BetaCompteur) – cherche un Pokémon (ex. *Amphinobi*) parmi les équipes de [Coup Critique](https://www.coupcritique.fr), clique pour voir la fiche (objets, talents, EVs, attaques) et **📋 Copier pour Showdown**. Internet nécessaire.
 9. **Les onglets** – chaque onglet a une barre : **▴ Baisser** pour le replier, **✕** pour le fermer.
 10. **Garder ses chiffres** – clic droit → *Sauvegarder mes chiffres* (programme), bouton ⚙ → 💾 (Souldew, avant chaque mise à jour).
@@ -104,7 +104,7 @@ Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALL
 - Shiny alert: banner, sound, Windows notification, "No spoil" mode. Uses the game's exact shiny rule: no false shinies.
 - Pokédex with a ★ My shinies tab, shiny gallery, history, −1 / +1 buttons, backup / restore of your numbers.
 - **Adventure guide**: next badge, level cap and next story step, for Unova and Boundless Black 2's own Johto story (each opponent's ace level), with sub-steps (3.1, 3.2…) and a whole-story view (Souldew).
-- **Where to find** (Souldew): every wild Pokémon of *your* ROM, route by route — randomized games included.
+- **Where to find** (Souldew and BetaCompteur, which asks for your `.nds` ROM once): every wild Pokémon of *your* ROM, route by route — randomized games included.
 - **Teams** (Souldew and BetaCompteur): search the strategy teams of [Coup Critique](https://www.coupcritique.fr), open a team sheet, copy it for Showdown.
 - Every tab can be folded (▴) or closed (✕).
 - **Interface in English or French**: right-click the window → "Language: English" (Windows app), or the **EN** button at the top of the counter (Souldew).

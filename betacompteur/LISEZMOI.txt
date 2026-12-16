@@ -1,5 +1,9 @@
-COMPTEUR SHINY v1.5 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
+COMPTEUR SHINY v1.6 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
 ==================================================================================
+
+NOUVEAU (v1.6) : les memes boutons que le compteur de Souldew (sauf le Guide) :
+Historique, Ou trouver (les Pokemon de chaque route, lus dans TA ROM, meme
+randomisee), Equipes (Coup Critique) et ⚙ (les reglages).
 
 NOUVEAU (v1.5) : le bouton Guide est remplace par EQUIPES (Coup Critique).
 Tape un Pokemon (ex. Amphinobi) : les equipes strategiques de coupcritique.fr
@@ -39,8 +43,14 @@ BOUTONS
   Pokedex      tous les Pokemon, etoile = shiny trouve ou deja dans votre partie
                (equipe et boites PC lues automatiquement ; double-clic = chasser)
   Mes shinies  galerie avec image et nombre de rencontres (clic droit = supprimer)
+  Historique   les 50 dernieres rencontres comptees
+  Ou trouver   choisis ta ROM (.nds) une fois : chaque Pokemon et ou il apparait, route par
+               route (methode, niveaux, %), ou chaque lieu et ses Pokemon. Meme dans un jeu
+               randomise. Double-clic ou "Chasser ce Pokemon" = le chasser. La ROM est
+               seulement lue, jamais modifiee.
   Son          couper / remettre le son des shinies
   No spoil     le shiny n'est annonce qu'apres 8 s, le temps que le jeu le montre
+  ⚙            reglages : langue, taux shiny, pause, son, sauvegarder / restaurer (= clic droit)
   Mini         petite fenetre (double-clic sur la fenetre aussi)
   Equipes      les equipes de coupcritique.fr : cherche un Pokemon (ton Pokemon chasse
                est propose), choisis la generation, double-clic sur une equipe = sa fiche.

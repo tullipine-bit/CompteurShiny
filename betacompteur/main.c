@@ -141,6 +141,7 @@ static int S(int v) { return MulDiv(v, g_dpi, 96); }
 
 /* ------------------------------------------------------------------ sauvegarde (texte simple) */
 static wchar_t g_save_path[MAX_PATH];
+static wchar_t g_rom_path[MAX_PATH];   /* la ROM lue par « Où trouver » */
 static int g_gseg = -1, g_gstep = 0;   /* le guide : la sauvegarde lue, où il en est */
 static unsigned char g_gvu[64];       /* lieux déjà vus dans l'étape en cours (bits, index des noms) */
 static void sauver(void) {
@@ -159,6 +160,7 @@ static void sauver(void) {
     for (int i = 0; i < g_nsh; i++)
         fwprintf(f, L"shiny=%ls|%d|%d|%d|%d\n", g_sh[i].date, g_sh[i].sp, g_sh[i].n, g_sh[i].lvl, g_sh[i].chasse);
     if (g_save_path[0]) fwprintf(f, L"savepath=%ls\n", g_save_path);
+    if (g_rom_path[0]) fwprintf(f, L"rompath=%ls\n", g_rom_path);
     fwprintf(f, L"guide=%d,%d\n", g_gseg, g_gstep);
     fwprintf(f, L"gvu=");
     for (int i = 0; i < 64; i++) fwprintf(f, L"%02x", g_gvu[i]);
@@ -215,6 +217,10 @@ static void charger(void) {
         else if (swscanf(l, L"possede3:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_possede[a] = 1;
         else if (swscanf(l, L"esp:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_esp[a] = b;
         else if (swscanf(l, L"dep:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_dep[a] = b;
+        else if (wcsncmp(l, L"rompath=", 8) == 0) {
+            wcsncpy(g_rom_path, l + 8, MAX_PATH - 1); g_rom_path[MAX_PATH - 1] = 0;
+            g_rom_path[wcscspn(g_rom_path, L"\r\n")] = 0;
+        }
         else if (wcsncmp(l, L"savepath=", 9) == 0) {
             wcsncpy(g_save_path, l + 9, MAX_PATH - 1); g_save_path[MAX_PATH - 1] = 0;
             g_save_path[wcscspn(g_save_path, L"\r\n")] = 0;
@@ -943,8 +949,9 @@ static void pokeball(GpGraphics *g, int x, int y, int d) {
 
 /* ================================================================== interface */
 typedef struct { const wchar_t *txt; RECT r; } Btn;
-#define NB_BTN 7
-static Btn g_btn[NB_BTN] = {{L"Choisir", {0}}, {L"Pokédex", {0}}, {L"Mes shinies", {0}}, {L"Son", {0}}, {L"No spoil", {0}}, {L"Mini", {0}}, {L"Équipes", {0}}};
+#define NB_BTN 10
+/* 0 Choisir, 1 Pokédex, 2 Mes shinies, 3 Historique, 4 Où trouver, 5 Équipes, 6 Son, 7 No spoil, 8 Réglages, 9 Mini */
+static Btn g_btn[NB_BTN];
 static void ouvrir_choix(void);
 static int g_hover = -1;
 static int g_anim;    /* compteur d'animation des étoiles */
@@ -957,7 +964,7 @@ static HFONT police(int pt, int gras) {
 #define LARGEUR (g_compact ? 280 : 470)
 static int hauteur_client(void) {
     if (g_compact) return S(92);
-    return S(g_alerte[0] ? 424 : 374);
+    return S(g_alerte[0] ? 424 + 33 : 374 + 33);   /* + une ligne de boutons */
 }
 
 static void redimensionner(void) {
@@ -1062,18 +1069,24 @@ static void peindre(HWND hwnd) {
             }
         }
         /* boutons */
-        int bx = pad, by = H - S(44);
         g_btn[0].txt = T(L"Choisir", L"Choose"); g_btn[1].txt = L"Pokédex"; g_btn[2].txt = T(L"Mes shinies", L"My shinies");
-        g_btn[5].txt = L"Mini"; g_btn[6].txt = T(L"Équipes", L"Teams");
-        g_btn[3].txt = g_muet ? T(L"Son coupé", L"Muted") : T(L"Son", L"Sound");
-        g_btn[4].txt = g_nospoil ? L"No spoil \u2713" : L"No spoil";
+        g_btn[3].txt = T(L"Historique", L"History"); g_btn[4].txt = T(L"Où trouver", L"Where to find"); g_btn[5].txt = T(L"Équipes", L"Teams");
+        g_btn[6].txt = g_muet ? T(L"Son coupé", L"Muted") : T(L"Son", L"Sound");
+        g_btn[7].txt = g_nospoil ? L"No spoil \u2713" : L"No spoil";
+        g_btn[8].txt = L"\u2699"; g_btn[9].txt = L"Mini";
         SelectObject(dc, f_btn);
+        /* les boutons passent à la ligne : on compte d'abord les lignes, puis on les pose depuis le bas */
+        int lignes = 1;
+        { int x = pad; for (int i = 0; i < NB_BTN; i++) { SIZE sz; GetTextExtentPoint32W(dc, g_btn[i].txt, (int)wcslen(g_btn[i].txt), &sz);
+            int bw = sz.cx + S(14); if (x + bw > W - pad && x > pad) { lignes++; x = pad; } x += bw + S(5); } }
+        int bx = pad, by = H - S(44) - (lignes - 1) * S(33);
         for (int i = 0; i < NB_BTN; i++) {
             SIZE sz;
             GetTextExtentPoint32W(dc, g_btn[i].txt, (int)wcslen(g_btn[i].txt), &sz);
             int bw = sz.cx + S(14);
+            if (bx + bw > W - pad && bx > pad) { bx = pad; by += S(33); }
             SetRect(&g_btn[i].r, bx, by, bx + bw, by + S(28));
-            int actif = (i == 3 && g_muet) || (i == 4 && g_nospoil);
+            int actif = (i == 6 && g_muet) || (i == 7 && g_nospoil);
             gp_rrect(g, bx, by, bw, S(28), S(14), ARGB(255, g_hover == i ? RGB(50, 62, 140) : actif ? RGB(60, 44, 90) : RGB(30, 36, 80)),
                      ARGB(255, g_hover == i ? C_CYAN : actif ? C_MAGENTA : RGB(52, 64, 130)), actif ? 1.6f : 1.0f);
             bx += bw + S(5);
@@ -1600,15 +1613,20 @@ static void liste_shinies(void) {
 
 static void ouvrir_equipes(void);
 
-static void bouton(int i) {   /* 0 Choisir, 1 Pokédex, 2 Mes shinies, 3 Son, 4 No spoil, 5 Mini, 6 Équipes */
+static void ouvrir_historique(void);
+static void ouvrir_ou_trouver(void);
+static void bouton(int i) {   /* 0 Choisir, 1 Pokédex, 2 Mes shinies, 3 Historique, 4 Où trouver, 5 Équipes, 6 Son, 7 No spoil, 8 Réglages, 9 Mini */
     switch (i) {
     case 0: ouvrir_choix(); return;
     case 1: ouvrir_dex(); return;
     case 2: ouvrir_galerie(); return;
-    case 3: g_muet = !g_muet; break;
-    case 4: g_nospoil = !g_nospoil; break;
-    case 5: g_compact = !g_compact; redimensionner(); break;
-    case 6: ouvrir_equipes(); return;
+    case 3: ouvrir_historique(); return;
+    case 4: ouvrir_ou_trouver(); return;
+    case 5: ouvrir_equipes(); return;
+    case 6: g_muet = !g_muet; break;
+    case 7: g_nospoil = !g_nospoil; break;
+    case 8: PostMessageW(g_hwnd, WM_RBUTTONUP, 0, MAKELPARAM(g_btn[8].r.left, g_btn[8].r.bottom)); return;
+    case 9: g_compact = !g_compact; redimensionner(); break;
 
 
 
@@ -1861,6 +1879,7 @@ static LRESULT CALLBACK HistProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(h, msg, wp, lp);
 }
 #include "equipes.h"
+#include "where.h"
 static void ouvrir_historique(void) {
     if (g_histwin) { ShowWindow(g_histwin, SW_SHOWNORMAL); SetForegroundWindow(g_histwin); return; }
     HINSTANCE hi = GetModuleHandleW(NULL);
@@ -2034,7 +2053,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                               : T(L"Désactivé : le compteur ne démarre plus avec Windows.", L"Off: the counter no longer starts with Windows."),
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
         } else if (c == 11)
-            MessageBoxW(h, T(L"Compteur Shiny v1.5\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.5\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
+            MessageBoxW(h, T(L"Compteur Shiny v1.6\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.6\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
                         T(L"À propos", L"About"), MB_OK | MB_ICONINFORMATION);
         else if (c == 12) {
             g_en = !g_en;

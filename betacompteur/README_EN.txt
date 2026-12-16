@@ -1,5 +1,9 @@
-SHINY COUNTER v1.5 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
+SHINY COUNTER v1.6 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
 ==================================================================================
+
+NEW (v1.6): the same buttons as the Souldew counter (except the Guide):
+History, Where to find (each route's Pokemon, read from YOUR ROM, even
+randomized), Teams (Coup Critique) and ⚙ (settings).
 
 NEW (v1.5): the Guide button is replaced by TEAMS (Coup Critique).
 Type a Pokemon (e.g. Greninja / Amphinobi): competitive teams from
@@ -32,8 +36,14 @@ BUTTONS
   Choose       list of all Pokemon to set your hunt
   Pokedex      all Pokemon, star = shiny found or already in your game
   My shinies   gallery with picture and encounter count (right-click = delete)
+  History      the last 50 encounters counted
+  Where to find  pick your ROM (.nds) once: each Pokemon and where it appears, route by
+               route (method, levels, %), or each place and its Pokemon. Works with
+               randomized games. Double-click or "Hunt this Pokemon" = hunt it. The ROM
+               is only read, never changed.
   Sound        mute / unmute the shiny sound
   No spoil     the shiny is announced only after 8 s, once the game shows it
+  ⚙            settings: language, shiny odds, pause, sound, back up / restore (= right-click)
   Mini         small window (double-click the window too)
   Teams        teams from coupcritique.fr: search a Pokemon (your hunted Pokemon is
                filled in), pick the generation, double-click a team = its sheet.
