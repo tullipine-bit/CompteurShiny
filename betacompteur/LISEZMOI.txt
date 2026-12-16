@@ -1,12 +1,10 @@
-COMPTEUR SHINY v1.4 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
+COMPTEUR SHINY v1.5 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
 ==================================================================================
 
-NOUVEAU (v1.4) : le Guide raconte toute l'histoire de BB2 avec des
-sous-etapes (1.1, 1.2...) et un bouton "Toute l'histoire" (Unys + Johto).
-
-NOUVEAU (v1.3) : le Guide suit l'histoire de Johto de Boundless Black 2
-(Olivine, Cianwood, Ecruteak... jusqu'a Lance et Red), avec le niveau de
-l'as de chaque adversaire. La fenetre du Guide defile a la molette.
+NOUVEAU (v1.5) : le bouton Guide est remplace par EQUIPES (Coup Critique).
+Tape un Pokemon (ex. Amphinobi) : les equipes strategiques de coupcritique.fr
+s'affichent ; double-clic = la fiche (objets, talents, natures, EVs, attaques)
+avec "Copier pour Showdown" et "Voir sur Coup Critique". Il faut internet.
 
 Cree par tullipine-bit - (c) 2026 tullipine-bit - github.com/tullipine-bit/CompteurShiny
 English: right-click the window > "Language: English" (see README_EN.txt).
@@ -44,10 +42,9 @@ BOUTONS
   Son          couper / remettre le son des shinies
   No spoil     le shiny n'est annonce qu'apres 8 s, le temps que le jeu le montre
   Mini         petite fenetre (double-clic sur la fenetre aussi)
-  Guide        ou aller pour continuer l'histoire : choisis ta sauvegarde (.sav, a cote
-               de ta ROM). Il lit tes badges, le lieu ou tu as sauvegarde et ton equipe,
-               et se met a jour a chaque sauvegarde en jeu.
-               A Johto (Boundless), il passe tout seul au guide de Johto.
+  Equipes      les equipes de coupcritique.fr : cherche un Pokemon (ton Pokemon chasse
+               est propose), choisis la generation, double-clic sur une equipe = sa fiche.
+               "Copier pour Showdown" met l'equipe dans le presse-papiers.
   -1 / +1      sous RENCONTRES et sous CHAINE : corriger a la main la chasse en cours
   Carte RENCONTRES (clic) : historique des 50 dernieres rencontres
 
@@ -66,3 +63,6 @@ FICHIERS
 
 La ROM et votre sauvegarde ne sont jamais modifiees.
 
+CREDITS
+  Equipes : donnees de coupcritique.fr (merci a leurs auteurs ; chaque fiche renvoie au site).
+  Lecture JSON : cJSON (c) Dave Gamble et contributeurs, licence MIT.

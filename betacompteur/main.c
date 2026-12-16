@@ -944,7 +944,7 @@ static void pokeball(GpGraphics *g, int x, int y, int d) {
 /* ================================================================== interface */
 typedef struct { const wchar_t *txt; RECT r; } Btn;
 #define NB_BTN 7
-static Btn g_btn[NB_BTN] = {{L"Choisir", {0}}, {L"Pokédex", {0}}, {L"Mes shinies", {0}}, {L"Son", {0}}, {L"No spoil", {0}}, {L"Mini", {0}}, {L"Guide", {0}}};
+static Btn g_btn[NB_BTN] = {{L"Choisir", {0}}, {L"Pokédex", {0}}, {L"Mes shinies", {0}}, {L"Son", {0}}, {L"No spoil", {0}}, {L"Mini", {0}}, {L"Équipes", {0}}};
 static void ouvrir_choix(void);
 static int g_hover = -1;
 static int g_anim;    /* compteur d'animation des étoiles */
@@ -1064,7 +1064,7 @@ static void peindre(HWND hwnd) {
         /* boutons */
         int bx = pad, by = H - S(44);
         g_btn[0].txt = T(L"Choisir", L"Choose"); g_btn[1].txt = L"Pokédex"; g_btn[2].txt = T(L"Mes shinies", L"My shinies");
-        g_btn[5].txt = L"Mini"; g_btn[6].txt = L"Guide";
+        g_btn[5].txt = L"Mini"; g_btn[6].txt = T(L"Équipes", L"Teams");
         g_btn[3].txt = g_muet ? T(L"Son coupé", L"Muted") : T(L"Son", L"Sound");
         g_btn[4].txt = g_nospoil ? L"No spoil \u2713" : L"No spoil";
         SelectObject(dc, f_btn);
@@ -1598,444 +1598,9 @@ static void liste_shinies(void) {
     MessageBoxW(g_hwnd, txt, T(L"✨ Mes shinies", L"✨ My shinies"), MB_OK | MB_TOPMOST);
 }
 
-/* ================================================================== guide de l'aventure (lu dans la sauvegarde .sav) */
-#include "guide.h"
-static int g_sv_ok, g_sv_badges = -1, g_sv_zone = -1, g_sv_top;
-static wchar_t g_sv_err[160], g_sv_nom[24];
-static ULONGLONG g_sv_mtime;
-static HWND g_guide;
-static RECT g_g_btn;                          /* « Choisir ma sauvegarde » */
-static int g_g_hover;
-static int g_g_scroll, g_g_max;
-static int g_g_tout;          /* « Toute l'histoire » ouverte */
-static RECT g_g_tout_btn;   /* le guide défile à la molette quand les étapes dépassent */
+static void ouvrir_equipes(void);
 
-static uint16_t sv_crc16(const uint8_t *d, int n) {
-    uint16_t c = 0xFFFF;
-    for (int i = 0; i < n; i++) {
-        c ^= (uint16_t)d[i] << 8;
-        for (int k = 0; k < 8; k++) c = (c & 0x8000) ? (uint16_t)((c << 1) ^ 0x1021) : (uint16_t)(c << 1);
-    }
-    return c;
-}
-
-/* Lit badges, lieu et équipe dans le .sav (blocs de PKHeX SAV5B2W2 : équipe 0x18E00, dresseur 0x19400,
-   position 0x19500 (+4 : la zone), divers 0x21100 (+4 : les badges)). 1 si la sauvegarde est lisible. */
-static int lire_save(void) {
-    g_sv_ok = 0;
-    if (!g_save_path[0]) { wcscpy(g_sv_err, T(L"Aucune sauvegarde choisie.", L"No save file chosen.")); return 0; }
-    WIN32_FILE_ATTRIBUTE_DATA fa;
-    if (!GetFileAttributesExW(g_save_path, GetFileExInfoStandard, &fa)) { wcscpy(g_sv_err, T(L"Fichier de sauvegarde introuvable.", L"Save file not found.")); return 0; }
-    g_sv_mtime = ((ULONGLONG)fa.ftLastWriteTime.dwHighDateTime << 32) | fa.ftLastWriteTime.dwLowDateTime;
-    FILE *f = _wfopen(g_save_path, L"rb");
-    if (!f) { wcscpy(g_sv_err, T(L"Impossible d'ouvrir la sauvegarde (le jeu l'écrit peut-être).", L"Can't open the save (the game may be writing it).")); return 0; }
-    static uint8_t b[0x26000];
-    size_t n = fread(b, 1, sizeof(b), f);
-    fclose(f);
-    if (n < sizeof(b)) { wcscpy(g_sv_err, T(L"Ce fichier n'est pas une sauvegarde de Black 2 / Boundless.", L"This file is not a Black 2 / Boundless save.")); return 0; }
-    uint16_t stored = (uint16_t)(b[0x19336] | b[0x19337] << 8);
-    if (sv_crc16(b + 0x18E00, 0x534) != stored) { wcscpy(g_sv_err, T(L"Ce fichier n'est pas une sauvegarde de Black 2 / Boundless.", L"This file is not a Black 2 / Boundless save.")); return 0; }
-    uint32_t cnt = (uint32_t)(b[0x18E04] | b[0x18E05] << 8 | b[0x18E06] << 16 | (uint32_t)b[0x18E07] << 24);
-    if (cnt == 0 || cnt > 6) { wcscpy(g_sv_err, T(L"La sauvegarde est vide : sauvegarde une fois dans le jeu.", L"The save is empty: save once in the game.")); return 0; }
-    for (int i = 0; i < 8; i++) {
-        uint16_t c = (uint16_t)(b[0x19404 + 2 * i] | b[0x19405 + 2 * i] << 8);
-        g_sv_nom[i] = c == 0xFFFF ? 0 : c;
-        if (!c || c == 0xFFFF) break;
-    }
-    g_sv_nom[8] = 0;
-    int bad = 0;
-    for (int k = 0; k < 8; k++) bad += (b[0x21104] >> k) & 1;
-    g_sv_badges = bad;
-    g_sv_zone = b[0x19504] | b[0x19505] << 8;
-    g_sv_top = 0;
-    for (uint32_t i = 0; i < cnt; i++) {
-        Mon m;
-        if (pk_parse(b + 0x18E08 + i * 220, &m) && !m.oeuf && m.level > g_sv_top) g_sv_top = m.level;
-    }
-    g_sv_ok = 1;
-    return 1;
-}
-
-/* les types et noms du guide en anglais */
-static const wchar_t *type_txt(const wchar_t *t) {
-    static const wchar_t *fr[] = {L"Acier", L"Combat", L"Eau", L"Glace", L"Insecte", L"Sol", L"Spectre", L"Vol", L"\u00c9lectrik"};
-    static const wchar_t *en[] = {L"Steel", L"Fighting", L"Water", L"Ice", L"Bug", L"Ground", L"Ghost", L"Flying", L"Electric"};
-    if (!g_en || !t) return t;
-    for (int i = 0; i < 9; i++) if (!wcscmp(t, fr[i])) return en[i];
-    return t;
-}
-static const wchar_t *boss_txt(const wchar_t *b) { return g_en && b && !wcscmp(b, L"Ligue de Johto") ? L"Johto League" : b; }
-static int sv_lieu_idx(void) { return g_sv_zone < 0 || g_sv_zone >= NB_ZONES ? 0 : ZONE_LIEU[g_sv_zone]; }
-static const wchar_t *sv_lieu(void) {
-    int l = sv_lieu_idx();
-    return l > 0 && l < NB_LIEUX ? LIEUX[l] : L"";
-}
-static int lieu_vu(const wchar_t *nomlieu) {   /* ce lieu a-t-il été vu dans cette partie du guide ? */
-    for (int i = 1; i < NB_LIEUX && i < 512; i++)
-        if ((g_gvu[i >> 3] >> (i & 7)) & 1 && LIEUX[i][0] && !_wcsicmp(LIEUX[i], nomlieu)) return 1;
-    return 0;
-}
-static int g_lieu_egal(const wchar_t *lieu, const wchar_t *at) {
-    size_t n = wcslen(at);
-    return _wcsicmp(lieu, at) == 0 || (_wcsnicmp(lieu, at, n) == 0 && lieu[n] == L' ');
-}
-/* comme web/lib/shinyguide.mjs advance : nouveau badge → 1re étape ; un lieu plus loin y avance (jamais en arrière) */
-static void guide_avancer(void) {
-    if (!g_sv_ok || g_sv_badges < 0) return;
-    /* Johto : un lieu dont l'index de nom passe 255 ; ensuite tant que le guide y était (8 badges d'Unys) */
-    int johto = sv_lieu_idx() >= 256 || (g_gseg == SEG_JOHTO && g_sv_badges >= 8);
-    int seg = johto ? SEG_JOHTO : (g_sv_badges < SEG_JOHTO - 1 ? g_sv_badges : SEG_JOHTO - 1);
-    if (seg != g_gseg) { g_gseg = seg; g_gstep = 0; memset(g_gvu, 0, sizeof(g_gvu)); }
-    const Segment *S_ = &HISTOIRE[seg];
-    const wchar_t *lieu = sv_lieu();
-    int li = sv_lieu_idx();
-    if (li > 0 && li < 512) g_gvu[li >> 3] |= (unsigned char)(1 << (li & 7));
-    if (lieu[0])
-        for (int i = g_gstep; i < S_->n; i++) {
-            int ok = 0;
-            for (int k = 0; k < 12 && S_->e[i].at[k]; k++) if (g_lieu_egal(lieu, S_->e[i].at[k])) ok = 1;
-            if (ok && S_->e[i].after && !lieu_vu(S_->e[i].after)) ok = 0;
-            if (ok) { g_gstep = i; break; }
-        }
-    if (g_gstep >= S_->n) g_gstep = 0;
-}
-
-static void guide_choisir_save(HWND h) {
-    wchar_t p[MAX_PATH];
-    wcscpy(p, g_save_path);
-    OPENFILENAMEW o = {sizeof(o)};
-    o.hwndOwner = h;
-    o.lpstrFilter = T(L"Sauvegarde du jeu (*.sav, *.dsv)\0*.sav;*.dsv\0Tous les fichiers\0*.*\0", L"Game save (*.sav, *.dsv)\0*.sav;*.dsv\0All files\0*.*\0");
-    o.lpstrFile = p; o.nMaxFile = MAX_PATH;
-    o.lpstrTitle = T(L"Choisis la sauvegarde de ta partie (.sav)", L"Pick your game's save file (.sav)");
-    o.Flags = OFN_NOCHANGEDIR | OFN_FILEMUSTEXIST;
-    if (!GetOpenFileNameW(&o)) return;
-    wcscpy(g_save_path, p);
-    g_gseg = -1;
-    if (lire_save()) guide_avancer();
-    sauver();
-    if (g_guide) InvalidateRect(g_guide, NULL, FALSE);
-}
-
-static int texte_h(HDC dc, HFONT f, const wchar_t *s, int w) {   /* hauteur d'un texte sur plusieurs lignes */
-    RECT r = {0, 0, w, 0};
-    SelectObject(dc, f);
-    DrawTextW(dc, s, -1, &r, DT_WORDBREAK | DT_CALCRECT | DT_NOPREFIX);
-    return r.bottom;
-}
-
-/* Les sous-étapes d'une étape (« n.1 », « n.2 »…) : dessinées si `draw`, renvoie leur hauteur. */
-static int subs_peindre(HDC dc, int x, int y, int w, const Etape *e, int n, int fait, int draw) {
-    int hh = 0; wchar_t lb[16];
-    for (int k = 0; k < e->ns && k < 6; k++) {
-        const wchar_t *t = T(e->sub[k], e->sub_en[k]);
-        if (!t) continue;
-        int th = texte_h(dc, f_etat, t, w - S(34));
-        if (draw) {
-            if (fait) wcscpy(lb, L"✓"); else swprintf(lb, 16, L"%d.%d", n, k + 1);
-            texte(dc, f_etat, fait ? C_GREEN : C_CYAN, x, y + hh, S(32), S(16), lb, DT_SINGLELINE);
-            texte(dc, f_etat, fait ? RGB(110, 116, 160) : RGB(200, 205, 232), x + S(34), y + hh, w - S(34), th + S(2), t, DT_WORDBREAK);
-        }
-        hh += th + S(3);
-    }
-    return hh;
-}
-/* La frise des étapes d'un segment (badge) : renvoie le nouveau y. Les sous-étapes sont sous chaque étape, sauf
-   sous l'étape en cours (déjà détaillée dans « À faire maintenant ») quand `sauf_cur`. */
-static int etapes_peindre(GpGraphics *g, HDC dc, int p, int y, int w, int seg, int sauf_cur) {
-    const Segment *S_ = &HISTOIRE[seg];
-    int jo = S_->johto; wchar_t buf[300];
-    for (int i = 0; i < S_->n; i++) {
-        const Etape *e = &S_->e[i];
-        int fait = seg < g_gseg || (seg == g_gseg && i < g_gstep), cur = seg == g_gseg && i == g_gstep;
-        int d = S(20);
-        int txh = texte_h(dc, f_info, T(e->txt, e->en), w - S(34));
-        int sh = (cur && sauf_cur) ? 0 : subs_peindre(dc, 0, 0, w - S(30), e, i + 1, fait, 0);
-        int lh = txh + S(18) + (sh ? sh + S(4) : 0);
-        if (i < S_->n - 1) {
-            GpPen *ln; GdipCreatePen1(ARGB(255, RGB(48, 57, 122)), (float)S(2), 2, &ln);
-            GdipDrawLineI(g, ln, p + d / 2, y + d, p + d / 2, y + lh + S(4)); GdipDeletePen(ln);
-        }
-        gp_rrect(g, p, y, d, d, d / 2, ARGB(255, fait ? C_GREEN : cur ? C_CYAN : RGB(28, 34, 80)),
-                 ARGB(255, fait ? C_GREEN : cur ? C_CYAN : RGB(74, 83, 144)), 1.5f);
-        if (fait) wcscpy(buf, L"✓"); else swprintf(buf, 300, L"%d", i + 1);
-        texte(dc, f_carte_lbl, fait || cur ? RGB(10, 20, 30) : C_MUTED, p, y + S(3), d, S(14), buf, DT_SINGLELINE | DT_CENTER);
-        COLORREF ct = fait ? RGB(110, 116, 160) : cur ? C_CYAN : RGB(200, 205, 232);
-        if (jo) swprintf(buf, 300, L"%ls · %ls%ls", e->ou, boss_txt(e->boss), e->opt ? T(L"  (facultatif)", L"  (optional)") : L"");
-        else swprintf(buf, 300, L"%ls%ls", e->at[0], e->opt ? T(L"  (facultatif)", L"  (optional)") : L"");
-        texte(dc, f_etat, ct, p + S(30), y + S(1), w - S(34), S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-        texte(dc, f_info, fait ? RGB(110, 116, 160) : cur ? C_TEXT : RGB(200, 205, 232), p + S(30), y + S(17), w - S(34), txh + S(2),
-              T(e->txt, e->en), DT_WORDBREAK);
-        if (sh) subs_peindre(dc, p + S(30), y + S(17) + txh + S(4), w - S(30), e, i + 1, fait, 1);
-        y += lh + S(6);
-    }
-    return y;
-}
-
-static void guide_peindre(HWND h) {
-    PAINTSTRUCT ps;
-    HDC wdc = BeginPaint(h, &ps);
-    RECT rc; GetClientRect(h, &rc);
-    int W = rc.right, H = rc.bottom;
-    HDC dc = CreateCompatibleDC(wdc);
-    HBITMAP bmp = CreateCompatibleBitmap(wdc, W, H);
-    HGDIOBJ old = SelectObject(dc, bmp);
-    GpGraphics *g;
-    GdipCreateFromHDC(dc, &g);
-    GdipSetSmoothingMode(g, 4);
-    GdipSetPixelOffsetMode(g, 4);
-    GpPointI a = {0, 0}, bpt = {0, H};
-    GpBrush *bg;
-    GdipCreateLineBrushI(&a, &bpt, ARGB(255, RGB(24, 30, 72)), ARGB(255, RGB(10, 12, 28)), 0, &bg);
-    GpPath *full; GdipCreatePath(0, &full);
-    gp_rrect_path(full, -2, -2, W + 4, H + 4, 1);
-    GdipFillPath(g, bg, full); GdipDeletePath(full); GdipDeleteBrush(bg);
-    SetBkMode(dc, TRANSPARENT);
-    int p = S(16), w = W - 2 * p, y = S(14);
-    wchar_t buf[300];
-
-    texte(dc, f_nom, C_TEXT, p, y, w, S(30), g_sv_ok && g_gseg == SEG_JOHTO ? L"Guide · Johto" : L"Guide", DT_SINGLELINE);
-    if (g_sv_ok) {
-        for (int i = 0; i < 8; i++) {   /* 8 pastilles de badges */
-            int d = S(12), x = W - p - (8 - i) * (d + S(5));
-            int nbd = g_gseg == SEG_JOHTO ? (g_gstep < 8 ? g_gstep : 8) : g_sv_badges;
-            if (i < nbd) gp_rrect(g, x, y + S(9), d, d, d / 2, ARGB(255, C_GOLD), 0, 0);
-            else gp_rrect(g, x, y + S(9), d, d, d / 2, 0, ARGB(255, RGB(74, 83, 144)), 1.5f);
-        }
-    }
-    y += S(40);
-    /* la zone qui défile : sous le titre, au-dessus du bas (sauvegarde + bouton) */
-    int top0 = y, fy0 = H - S(78);
-    if (g_g_scroll > g_g_max) g_g_scroll = g_g_max;
-    if (g_g_scroll < 0) g_g_scroll = 0;
-    int sdc = SaveDC(dc);
-    IntersectClipRect(dc, 0, top0, W, fy0 - S(4));
-    GdipSetClipRectI(g, 0, top0, W, fy0 - S(4) - top0, 0);
-    y -= g_g_scroll;
-
-    if (!g_sv_ok) {
-        texte(dc, f_info, C_MUTED, p, y, w, S(80),
-              g_save_path[0] ? g_sv_err : T(L"Le guide lit ta progression (badges, lieu, équipe) dans la sauvegarde de ta partie.\n\n"
-                                          L"Choisis ton fichier .sav : celui à côté de ta ROM (melonDS, DeSmuME).",
-                                          L"The guide reads your progress (badges, place, team) from your game's save file.\n\n"
-                                          L"Pick your .sav file: the one next to your game file (melonDS, DeSmuME)."),
-              DT_WORDBREAK);
-        y += S(96);
-    } else {
-        const Segment *S_ = &HISTOIRE[g_gseg < 0 ? 0 : g_gseg];
-        const Etape *ce = &S_->e[g_gstep];
-        int jo = S_->johto;
-        int champ = !wcscmp(jo ? ce->type : S_->type, L"Champion");
-        int cap = S_->cap, over = jo ? (ce->lv && g_sv_top && g_sv_top < ce->lv - 5) : g_sv_top > cap;
-        int defi = jo && !wcscmp(ce->type, L"D\u00e9fi");
-        /* objectif */
-        int oh = S(70);
-        gp_rrect(g, p, y, w, oh, S(12), ARGB(255, RGB(28, 34, 80)), ARGB(255, RGB(48, 57, 122)), 1.0f);
-        int cw = S(74);
-        gp_rrect(g, p + w - cw - S(10), y + S(10), cw, oh - S(20), S(10), ARGB(255, RGB(16, 20, 58)),
-                 ARGB(160, over ? C_RED : C_GREEN), 1.2f);
-        if (jo) { if (champ) wcscpy(buf, T(L"LIGUE DE JOHTO", L"JOHTO LEAGUE")); else if (defi) wcscpy(buf, T(L"D\u00c9FI FINAL", L"FINAL CHALLENGE")); else swprintf(buf, 300, T(L"BADGE DE JOHTO %d", L"JOHTO BADGE %d"), g_gstep + 1); }
-        else if (champ) wcscpy(buf, T(L"OBJECTIF FINAL", L"FINAL GOAL")); else swprintf(buf, 300, L"BADGE %d", g_sv_badges + 1);
-        texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), w - cw - S(30), S(14), buf, DT_SINGLELINE);
-        if (jo) { if (champ) wcscpy(buf, T(L"Conseil 4 \u00b7 Lance", L"Elite Four \u00b7 Lance")); else if (defi) wcscpy(buf, L"Red"); else swprintf(buf, 300, L"%ls · %ls", ce->boss, type_txt(ce->type)); }
-        else if (champ) wcscpy(buf, T(L"Ligue Pokémon · Iris", L"Pokémon League · Iris")); else swprintf(buf, 300, L"%ls · %ls", S_->boss, type_txt(S_->type));
-        texte(dc, f_titre, C_GOLD, p + S(12), y + S(25), w - cw - S(30), S(22), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-        texte(dc, f_info, RGB(200, 205, 232), p + S(12), y + S(47), w - cw - S(30), S(16), jo ? ce->ou : champ ? L"Victory Road" : S_->ou,
-              DT_SINGLELINE | DT_END_ELLIPSIS);
-        int cx = p + w - cw - S(10);
-        texte(dc, f_carte_lbl, C_MUTED, cx, y + S(14), cw, S(12), jo ? (ce->lv ? T(L"SON AS", L"THEIR ACE") : T(L"TON ÉQUIPE", L"YOUR TEAM")) : T(L"NIV. MAX", L"LEVEL CAP"), DT_SINGLELINE | DT_CENTER);
-        swprintf(buf, 300, L"%d", jo ? (ce->lv ? ce->lv : g_sv_top) : cap);
-        texte(dc, f_titre, over ? C_RED : C_GREEN, cx, y + S(26), cw, S(20), buf, DT_SINGLELINE | DT_CENTER);
-        if (jo && !ce->lv) texte(dc, f_etat, C_MUTED, cx, y + S(44), cw, S(14), T(L"niv. max", L"top level"), DT_SINGLELINE | DT_CENTER);
-        else if (g_sv_top) {
-            swprintf(buf, 300, L"%lstoi : %d", over ? L"⚠ " : L"", g_sv_top);
-            texte(dc, f_etat, over ? C_RED : C_MUTED, cx, y + S(44), cw, S(14), buf, DT_SINGLELINE | DT_CENTER);
-        }
-        y += oh + S(10);
-
-        /* à faire maintenant */
-        const Etape *e = &S_->e[g_gstep];
-        int tw = w - S(24);
-        int th = texte_h(dc, f_btn, T(e->txt, e->en), tw);
-        int ssh = subs_peindre(dc, 0, 0, tw, e, g_gstep + 1, 0, 0);
-        int nh = S(74) + th + (ssh ? ssh + S(10) : 0);
-        gp_rrect_grad(g, p, y, w, nh, S(12), ARGB(255, RGB(23, 58, 88)), ARGB(255, RGB(18, 42, 68)));
-        gp_rrect(g, p, y, w, nh, S(12), 0, ARGB(110, C_CYAN), 1.0f);
-        texte(dc, f_carte_lbl, C_MUTED, p + S(12), y + S(10), tw, S(14), T(L"À FAIRE MAINTENANT", L"DO THIS NOW"), DT_SINGLELINE);
-        swprintf(buf, 300, L"%d / %d", g_gstep + 1, S_->n);
-        texte(dc, f_carte_lbl, C_CYAN, p + S(12), y + S(10), tw, S(14), buf, DT_SINGLELINE | DT_RIGHT);
-        swprintf(buf, 300, L"\u25cf %ls", jo ? e->ou : e->at[0]);
-        SIZE sz; SelectObject(dc, f_etat); GetTextExtentPoint32W(dc, buf, (int)wcslen(buf), &sz);
-        gp_rrect(g, p + S(12), y + S(28), sz.cx + S(18), S(20), S(10), ARGB(40, C_CYAN), 0, 0);
-        texte(dc, f_etat, C_CYAN, p + S(21), y + S(30), sz.cx + S(4), S(16), buf, DT_SINGLELINE);
-        texte(dc, f_btn, C_TEXT, p + S(12), y + S(54), tw, th + S(4), T(e->txt, e->en), DT_WORDBREAK);
-        if (ssh) {
-            GpPen *sp; GdipCreatePen1(ARGB(50, C_CYAN), 1.0f, 2, &sp);
-            GdipDrawLineI(g, sp, p + S(12), y + S(58) + th, p + S(12) + tw, y + S(58) + th); GdipDeletePen(sp);
-            subs_peindre(dc, p + S(12), y + S(64) + th, tw, e, g_gstep + 1, 0, 1);
-        }
-        int by = y + nh - S(12), bw = w - S(24);
-        gp_rrect(g, p + S(12), by, bw, S(4), S(2), ARGB(30, RGB(255, 255, 255)), 0, 0);
-        if (g_gstep) gp_rrect(g, p + S(12), by, bw * g_gstep / S_->n, S(4), S(2), ARGB(255, C_CYAN), 0, 0);
-        y += nh + S(14);
-
-        /* toutes les étapes, en frise */
-        texte(dc, f_carte_lbl, C_MUTED, p, y, w, S(14), jo ? T(L"ÉTAPES DE JOHTO", L"JOHTO STEPS") : T(L"ÉTAPES JUSQU'AU BADGE", L"STEPS TO THE BADGE"), DT_SINGLELINE);
-        y += S(20);
-        y = etapes_peindre(g, dc, p, y, w, g_gseg < 0 ? 0 : g_gseg, 1);
-
-        /* « Toute l'histoire » : tous les badges d'Unys, la Ligue, puis Johto */
-        SetRect(&g_g_tout_btn, p, y + S(2), p + w, y + S(26));
-        gp_rrect(g, p, y + S(2), w, S(24), S(12), ARGB(255, RGB(28, 34, 80)), ARGB(255, g_g_tout ? C_CYAN : RGB(52, 64, 130)), 1.0f);
-        texte(dc, f_etat, g_g_tout ? C_CYAN : C_TEXT, p, y + S(6), w, S(16),
-              g_g_tout ? T(L"▴  Masquer toute l'histoire", L"▴  Hide the whole story") : T(L"▾  Toute l'histoire de BB2", L"▾  The whole BB2 story"),
-              DT_SINGLELINE | DT_CENTER);
-        y += S(34);
-        if (g_g_tout) {
-            for (int si = 0; si < NB_SEG; si++) {
-                const Segment *T_ = &HISTOIRE[si];
-                if (T_->johto) wcscpy(buf, T(L"JOHTO (BOUNDLESS BLACK 2)", L"JOHTO (BOUNDLESS BLACK 2)"));
-                else if (si == SEG_JOHTO - 1) swprintf(buf, 300, T(L"LIGUE POKÉMON · IRIS · NIV. MAX %d", L"POKÉMON LEAGUE · IRIS · CAP %d"), T_->cap);
-                else swprintf(buf, 300, T(L"BADGE %d · %ls (%ls) · NIV. MAX %d", L"BADGE %d · %ls (%ls) · CAP %d"), si + 1, T_->boss, type_txt(T_->type), T_->cap);
-                texte(dc, f_carte_lbl, si < g_gseg ? C_GREEN : si == g_gseg ? C_CYAN : C_GOLD, p, y, w, S(14), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-                y += S(20);
-                y = etapes_peindre(g, dc, p, y, w, si, 0);
-                y += S(6);
-            }
-        }
-        {
-            const wchar_t *pied = jo
-                ? T(L"Johto de Boundless Black 2 : ordre, champions et niveaux (mode Normal) de la documentation officielle du hack. "
-                    L"Johto n'a pas de niveau max. Le guide avance avec les lieux où tu sauvegardes.",
-                    L"Boundless Black 2 Johto: order, leaders and levels (Normal mode) from the hack's official documentation. "
-                    L"Johto has no level cap. The guide moves on with the places where you save.")
-                : g_sv_badges >= 8
-                ? T(L"Après la Ligue, Boundless ouvre Johto. D'après des joueurs : va chez Hilbert/Hilda (N t'attend dehors), appelle Bianca, "
-                    L"puis N t'appelle : rejoins-le à la grande roue de Nimbasa City et prends le bateau au port de Castelia City. "
-                    L"Le guide passe à Johto dès que tu y sauvegardes.",
-                    L"After the League, Boundless opens Johto. According to players: go to Hilbert/Hilda's house (N is waiting outside), call Bianca, "
-                    L"then N calls you: meet him at the Nimbasa City Ferris wheel and take the boat at the Castelia City port. "
-                    L"The guide switches to Johto as soon as you save there.")
-                : NULL;
-            if (pied) {
-                int ph = texte_h(dc, f_etat, pied, w) + S(6);
-                texte(dc, f_etat, C_MUTED, p, y, w, ph, pied, DT_WORDBREAK);
-                y += ph;
-            }
-        }
-    }
-
-    g_g_max = y + g_g_scroll + S(6) - (fy0 - S(4));
-    if (g_g_max < 0) g_g_max = 0;
-    if (g_g_max > 0) {   /* une petite barre de défilement */
-        int vh = fy0 - S(4) - top0, bh = vh * vh / (vh + g_g_max);
-        if (bh < S(24)) bh = S(24);
-        gp_rrect(g, W - S(6), top0 + (vh - bh) * g_g_scroll / g_g_max, S(4), bh, S(2), ARGB(110, C_CYAN), 0, 0);
-    }
-    GdipResetClip(g);
-    RestoreDC(dc, sdc);
-
-    /* bas : la sauvegarde lue + bouton */
-    int fy = H - S(78);
-    GpPen *sep; GdipCreatePen1(ARGB(120, RGB(74, 83, 144)), 1.0f, 2, &sep);
-    GdipDrawLineI(g, sep, p, fy, W - p, fy); GdipDeletePen(sep);
-    SetRect(&g_g_btn, p, fy + S(36), p + S(230), fy + S(66));
-    gp_rrect(g, g_g_btn.left, g_g_btn.top, S(230), S(30), S(15), ARGB(255, g_g_hover ? RGB(50, 62, 140) : RGB(30, 36, 80)),
-             ARGB(255, g_g_hover ? C_CYAN : RGB(52, 64, 130)), 1.0f);
-    GdipDeleteGraphics(g);
-    if (g_save_path[0]) {
-        const wchar_t *fn = wcsrchr(g_save_path, L'\\'); fn = fn ? fn + 1 : g_save_path;
-        if (g_sv_ok) {
-            FILETIME ft = {(DWORD)g_sv_mtime, (DWORD)(g_sv_mtime >> 32)}, lt; SYSTEMTIME st;
-            FileTimeToLocalFileTime(&ft, &lt); FileTimeToSystemTime(&lt, &st);
-            swprintf(buf, 300, T(L"%ls%ls%ls · %ls · sauvée le %02d/%02d à %02d:%02d", L"%ls%ls%ls · %ls · saved %02d/%02d at %02d:%02d"), g_sv_nom[0] ? g_sv_nom : L"", g_sv_nom[0] ? L" · " : L"",
-                     sv_lieu()[0] ? sv_lieu() : T(L"lieu inconnu", L"unknown place"), fn, st.wDay, st.wMonth, st.wHour, st.wMinute);
-        } else swprintf(buf, 300, L"%ls", fn);
-        texte(dc, f_etat, C_MUTED, p, fy + S(8), w, S(16), buf, DT_SINGLELINE | DT_END_ELLIPSIS);
-        texte(dc, f_etat, C_MUTED, p + S(240), fy + S(36), w - S(240), S(30), T(L"Se met à jour à chaque sauvegarde en jeu.", L"Updates every time you save in game."),
-              DT_WORDBREAK);
-    }
-    texte(dc, f_btn, g_g_hover ? C_GOLD : C_TEXT, g_g_btn.left, g_g_btn.top, S(230), S(30),
-          g_save_path[0] ? T(L"Changer de sauvegarde…", L"Change save file…") : T(L"Choisir ma sauvegarde (.sav)…", L"Choose my save file (.sav)…"), DT_SINGLELINE | DT_CENTER | DT_VCENTER);
-    BitBlt(wdc, 0, 0, W, H, dc, 0, 0, SRCCOPY);
-    SelectObject(dc, old); DeleteObject(bmp); DeleteDC(dc);
-    EndPaint(h, &ps);
-}
-
-static LRESULT CALLBACK GuideProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
-    switch (msg) {
-    case WM_PAINT: guide_peindre(h); return 0;
-    case WM_ERASEBKGND: return 1;
-    case WM_SIZE: InvalidateRect(h, NULL, FALSE); return 0;
-    case WM_TIMER: {   /* la sauvegarde a changé (sauvegarde en jeu) : on relit */
-        WIN32_FILE_ATTRIBUTE_DATA fa;
-        if (g_save_path[0] && GetFileAttributesExW(g_save_path, GetFileExInfoStandard, &fa)) {
-            ULONGLONG t = ((ULONGLONG)fa.ftLastWriteTime.dwHighDateTime << 32) | fa.ftLastWriteTime.dwLowDateTime;
-            if (t != g_sv_mtime || !g_sv_ok) {
-                if (lire_save()) guide_avancer();
-                else if (t != g_sv_mtime) g_sv_mtime = t;   /* (écriture en cours : on réessaiera) */
-                sauver();
-                InvalidateRect(h, NULL, FALSE);
-            }
-        }
-        return 0;
-    }
-    case WM_MOUSEMOVE: {
-        POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
-        int hv = PtInRect(&g_g_btn, pt);
-        if (hv != g_g_hover) { g_g_hover = hv; InvalidateRect(h, NULL, FALSE); TRACKMOUSEEVENT t = {sizeof(t), TME_LEAVE, h, 0}; TrackMouseEvent(&t); }
-        SetCursor(LoadCursor(NULL, hv ? IDC_HAND : IDC_ARROW));
-        return 0;
-    }
-    case WM_MOUSELEAVE: g_g_hover = 0; InvalidateRect(h, NULL, FALSE); return 0;
-    case WM_MOUSEWHEEL: g_g_scroll -= GET_WHEEL_DELTA_WPARAM(wp) * S(60) / WHEEL_DELTA; InvalidateRect(h, NULL, FALSE); return 0;
-    case WM_LBUTTONDOWN: {
-        POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
-        if (PtInRect(&g_g_btn, pt)) guide_choisir_save(h);
-        else if (g_sv_ok && PtInRect(&g_g_tout_btn, pt)) { g_g_tout = !g_g_tout; InvalidateRect(h, NULL, FALSE); }
-        return 0;
-    }
-    case WM_CLOSE: DestroyWindow(h); return 0;
-    case WM_DESTROY: KillTimer(h, 1); g_guide = NULL; return 0;
-    }
-    return DefWindowProcW(h, msg, wp, lp);
-}
-
-static void ouvrir_guide(void) {
-    if (g_guide) { ShowWindow(g_guide, SW_SHOWNORMAL); SetForegroundWindow(g_guide); return; }
-    HINSTANCE hi = GetModuleHandleW(NULL);
-    static int reg = 0;
-    if (!reg) {
-        WNDCLASSEXW wc = {sizeof(wc)};
-        wc.lpfnWndProc = GuideProc; wc.hInstance = hi;
-        wc.hIcon = LoadIconW(hi, MAKEINTRESOURCEW(1));
-        wc.hCursor = LoadCursor(NULL, IDC_ARROW);
-        wc.lpszClassName = L"CompteurShinyGuide";
-        RegisterClassExW(&wc);
-        reg = 1;
-    }
-    RECT pr; GetWindowRect(g_hwnd, &pr);
-    RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
-    int hh = S(780); if (hh > wa.bottom - wa.top - S(60)) hh = wa.bottom - wa.top - S(60);
-    RECT r = {0, 0, S(420), hh};
-    DWORD st = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_THICKFRAME;
-    AdjustWindowRectEx(&r, st, FALSE, WS_EX_TOPMOST);
-    g_guide = CreateWindowExW(WS_EX_TOPMOST, L"CompteurShinyGuide", T(L"Guide de l'aventure", L"Adventure guide"), st,
-                              pr.right + S(8), pr.top, r.right - r.left, r.bottom - r.top, g_hwnd, NULL, hi, NULL);
-    HMODULE dwm = GetModuleHandleW(L"dwmapi.dll");
-    if (dwm) {
-        typedef HRESULT(WINAPI * DSWA)(HWND, DWORD, LPCVOID, DWORD);
-        DSWA f = (DSWA)(void *)GetProcAddress(dwm, "DwmSetWindowAttribute");
-        BOOL on = TRUE;
-        if (f) { f(g_guide, 20, &on, sizeof(on)); f(g_guide, 19, &on, sizeof(on)); }
-    }
-    if (g_save_path[0] && lire_save()) guide_avancer();
-    SetTimer(g_guide, 1, 2000, NULL);
-    ShowWindow(g_guide, SW_SHOW);
-    if (!g_save_path[0]) guide_choisir_save(g_guide);
-}
-
-static void bouton(int i) {   /* 0 Choisir, 1 Pokédex, 2 Mes shinies, 3 Son, 4 No spoil, 5 Mini, 6 Guide */
+static void bouton(int i) {   /* 0 Choisir, 1 Pokédex, 2 Mes shinies, 3 Son, 4 No spoil, 5 Mini, 6 Équipes */
     switch (i) {
     case 0: ouvrir_choix(); return;
     case 1: ouvrir_dex(); return;
@@ -2043,7 +1608,7 @@ static void bouton(int i) {   /* 0 Choisir, 1 Pokédex, 2 Mes shinies, 3 Son, 4 
     case 3: g_muet = !g_muet; break;
     case 4: g_nospoil = !g_nospoil; break;
     case 5: g_compact = !g_compact; redimensionner(); break;
-    case 6: ouvrir_guide(); return;
+    case 6: ouvrir_equipes(); return;
 
 
 
@@ -2295,6 +1860,7 @@ static LRESULT CALLBACK HistProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     return DefWindowProcW(h, msg, wp, lp);
 }
+#include "equipes.h"
 static void ouvrir_historique(void) {
     if (g_histwin) { ShowWindow(g_histwin, SW_SHOWNORMAL); SetForegroundWindow(g_histwin); return; }
     HINSTANCE hi = GetModuleHandleW(NULL);
@@ -2468,13 +2034,12 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                               : T(L"Désactivé : le compteur ne démarre plus avec Windows.", L"Off: the counter no longer starts with Windows."),
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
         } else if (c == 11)
-            MessageBoxW(h, T(L"Compteur Shiny v1.4\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.4\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
+            MessageBoxW(h, T(L"Compteur Shiny v1.5\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.5\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
                         T(L"À propos", L"About"), MB_OK | MB_ICONINFORMATION);
         else if (c == 12) {
             g_en = !g_en;
             if (g_gal) InvalidateRect(g_gal, NULL, FALSE);
             if (g_dex) InvalidateRect(g_dex, NULL, FALSE);
-            if (g_guide) { SetWindowTextW(g_guide, T(L"Guide de l'aventure", L"Adventure guide")); InvalidateRect(g_guide, NULL, FALSE); }
             if (g_histwin) { SetWindowTextW(g_histwin, T(L"Historique des rencontres", L"Encounter history")); hist_remplir(); }
             if (g_choix) { DestroyWindow(g_choix); }
         }
