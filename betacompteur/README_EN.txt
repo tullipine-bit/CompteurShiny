@@ -1,5 +1,9 @@
-SHINY COUNTER v1.6 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
+SHINY COUNTER v1.7 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
 ==================================================================================
+
+NEW (v1.7): LinkCable and RetroArch are detected like melonDS and DeSmuME.
+Another emulator? Right-click (or ⚙) > "My emulator is not detected":
+pick it in the list of open programs and the counter reads it too.
 
 NEW (v1.6): the same buttons as the Souldew counter (except the Guide):
 History, Where to find (each route's Pokemon, read from YOUR ROM, even

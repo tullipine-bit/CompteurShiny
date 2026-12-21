@@ -141,7 +141,10 @@ static int S(int v) { return MulDiv(v, g_dpi, 96); }
 
 /* ------------------------------------------------------------------ sauvegarde (texte simple) */
 static wchar_t g_save_path[MAX_PATH];
-static wchar_t g_rom_path[MAX_PATH];   /* la ROM lue par « Où trouver » */
+static wchar_t g_rom_path[MAX_PATH];
+/* émulateurs ajoutés à la main (menu ⚙ > « Mon émulateur n'est pas reconnu »), en minuscules, séparés par « | » */
+static wchar_t g_emus_plus[512];
+static int a_une_fenetre(DWORD pid);   /* la ROM lue par « Où trouver » */
 static int g_gseg = -1, g_gstep = 0;   /* le guide : la sauvegarde lue, où il en est */
 static unsigned char g_gvu[64];       /* lieux déjà vus dans l'étape en cours (bits, index des noms) */
 static void sauver(void) {
@@ -161,6 +164,7 @@ static void sauver(void) {
         fwprintf(f, L"shiny=%ls|%d|%d|%d|%d\n", g_sh[i].date, g_sh[i].sp, g_sh[i].n, g_sh[i].lvl, g_sh[i].chasse);
     if (g_save_path[0]) fwprintf(f, L"savepath=%ls\n", g_save_path);
     if (g_rom_path[0]) fwprintf(f, L"rompath=%ls\n", g_rom_path);
+    if (g_emus_plus[0]) fwprintf(f, L"emus=%ls\n", g_emus_plus);
     fwprintf(f, L"guide=%d,%d\n", g_gseg, g_gstep);
     fwprintf(f, L"gvu=");
     for (int i = 0; i < 64; i++) fwprintf(f, L"%02x", g_gvu[i]);
@@ -217,6 +221,10 @@ static void charger(void) {
         else if (swscanf(l, L"possede3:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_possede[a] = 1;
         else if (swscanf(l, L"esp:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_esp[a] = b;
         else if (swscanf(l, L"dep:%d=%d", &a, &b) == 2 && a >= 1 && a <= MAX_SPECIES) g_dep[a] = b;
+        else if (wcsncmp(l, L"emus=", 5) == 0) {
+            wcsncpy(g_emus_plus, l + 5, 511); g_emus_plus[511] = 0;
+            g_emus_plus[wcscspn(g_emus_plus, L"\r\n")] = 0;
+        }
         else if (wcsncmp(l, L"rompath=", 8) == 0) {
             wcsncpy(g_rom_path, l + 8, MAX_PATH - 1); g_rom_path[MAX_PATH - 1] = 0;
             g_rom_path[wcscspn(g_rom_path, L"\r\n")] = 0;
@@ -428,8 +436,33 @@ static void etat(const wchar_t *txt, COLORREF col) {
     PostMessage(g_hwnd, WM_ETAT, (WPARAM)col, (LPARAM)buf);
 }
 
-static const wchar_t *EMUS[] = {L"melonds", L"desmume", L"emuhawk", L"bizhawk", L"nocashgba", L"no$gba", L"souldew"};
+static const wchar_t *EMUS[] = {L"melonds", L"desmume", L"emuhawk", L"bizhawk", L"nocashgba", L"no$gba", L"souldew",
+                                L"linkcable", L"link cable", L"link_cable", L"link-cable", L"retroarch"};
 #define NB_EMUS ((int)(sizeof(EMUS) / sizeof(EMUS[0])))
+static int emu_connu(const wchar_t *low) {
+    for (int i = 0; i < NB_EMUS; i++) if (wcsstr(low, EMUS[i])) return 1;
+    if (g_emus_plus[0]) {
+        wchar_t tmp[512]; wcscpy(tmp, g_emus_plus);
+        wchar_t *ctx = NULL;
+        for (wchar_t *t = wcstok_s(tmp, L"|", &ctx); t; t = wcstok_s(NULL, L"|", &ctx)) if (*t && !wcscmp(low, t)) return 1;
+    }
+    return 0;
+}
+
+typedef struct { DWORD pid; int oui; } Fen;
+static BOOL CALLBACK fen_cb(HWND w, LPARAM lp) {
+    Fen *f = (Fen *)lp;
+    DWORD p = 0;
+    GetWindowThreadProcessId(w, &p);
+    if (p == f->pid && IsWindowVisible(w) && !GetWindow(w, GW_OWNER) && GetWindowTextLengthW(w) > 0) { f->oui = 1; return FALSE; }
+    return TRUE;
+}
+/* 1 si le programme a une vraie fenêtre ouverte (pour la liste du menu) */
+static int a_une_fenetre(DWORD pid) {
+    Fen f = {pid, 0};
+    EnumWindows(fen_cb, (LPARAM)&f);
+    return f.oui;
+}
 
 static DWORD trouver_emulateur(wchar_t *exe) {
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -441,8 +474,7 @@ static DWORD trouver_emulateur(wchar_t *exe) {
         wcsncpy(low, e.szExeFile, MAX_PATH - 1);
         low[MAX_PATH - 1] = 0;
         _wcslwr(low);
-        for (int i = 0; i < NB_EMUS && !pid; i++)
-            if (wcsstr(low, EMUS[i])) { pid = e.th32ProcessID; wcscpy(exe, e.szExeFile); }
+        if (emu_connu(low)) { pid = e.th32ProcessID; wcscpy(exe, e.szExeFile); }
     } while (!pid && Process32NextW(snap, &e));
     CloseHandle(snap);
     return pid;
@@ -458,11 +490,7 @@ static int lister_emulateurs(DWORD *pids, wchar_t (*noms)[MAX_PATH], int max) {
         wcsncpy(low, e.szExeFile, MAX_PATH - 1);
         low[MAX_PATH - 1] = 0;
         _wcslwr(low);
-        for (int i = 0; i < NB_EMUS; i++)
-            if (wcsstr(low, EMUS[i])) {
-                if (n < max) { pids[n] = e.th32ProcessID; wcscpy(noms[n], e.szExeFile); n++; }
-                break;
-            }
+        if (emu_connu(low) && n < max) { pids[n] = e.th32ProcessID; wcscpy(noms[n], e.szExeFile); n++; }
     } while (Process32NextW(snap, &e));
     CloseHandle(snap);
     return n;
@@ -812,7 +840,7 @@ static DWORD WINAPI surveillance(LPVOID p) {
             (void)vrais;
         }
         else if (ref) { wcscpy(msg, T(L"Accès refusé à l'émulateur (lancez le compteur en administrateur)", L"Access to the emulator denied (run the counter as administrator)")); col = C_RED; }
-        else { wcscpy(msg, T(L"Lancez melonDS ou DeSmuME…", L"Start melonDS or DeSmuME…")); col = C_MUTED; }
+        else { wcscpy(msg, T(L"Lancez melonDS, DeSmuME, LinkCable ou RetroArch…", L"Start melonDS, DeSmuME, LinkCable or RetroArch…")); col = C_MUTED; }
         if (wcscmp(msg, dernier)) { wcscpy(dernier, msg); etat(msg, col); }
         Sleep(1500);
     }
@@ -2017,6 +2045,27 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         AppendMenuW(m, MF_STRING, 9, T(L"Sauvegarder mes chiffres…", L"Back up my numbers…"));
         AppendMenuW(m, MF_STRING, 10, T(L"Restaurer une sauvegarde…", L"Restore a backup…"));
         AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+        /* les programmes ouverts avec une fenêtre : on peut en choisir un comme émulateur */
+        HMENU me = CreatePopupMenu();
+        static wchar_t progs[40][MAX_PATH]; int np = 0;
+        {
+            HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+            PROCESSENTRY32W e; e.dwSize = sizeof(e);
+            if (Process32FirstW(snap, &e)) do {
+                wchar_t low[MAX_PATH]; wcsncpy(low, e.szExeFile, MAX_PATH - 1); low[MAX_PATH - 1] = 0; _wcslwr(low);
+                if (np >= 40 || !a_une_fenetre(e.th32ProcessID) || e.th32ProcessID == GetCurrentProcessId()) continue;
+                static const wchar_t *NON[] = {L"explorer.exe", L"applicationframehost.exe", L"textinputhost.exe", L"systemsettings.exe", L"searchhost.exe", L"shellexperiencehost.exe", L"startmenuexperiencehost.exe"};
+                int non = 0; for (unsigned k = 0; k < sizeof(NON) / sizeof(NON[0]); k++) if (!wcscmp(low, NON[k])) non = 1;
+                for (int k = 0; k < np; k++) if (!wcscmp(progs[k], low)) non = 1;
+                if (!non) wcscpy(progs[np++], low);
+            } while (Process32NextW(snap, &e));
+            CloseHandle(snap);
+        }
+        for (int k = 0; k < np; k++) AppendMenuW(me, MF_STRING | (emu_connu(progs[k]) ? MF_CHECKED : 0), 300 + k, progs[k]);
+        if (!np) AppendMenuW(me, MF_STRING | MF_GRAYED, 0, T(L"(aucun programme ouvert)", L"(no program open)"));
+        AppendMenuW(me, MF_SEPARATOR, 0, NULL);
+        AppendMenuW(me, MF_STRING | (g_emus_plus[0] ? 0 : MF_GRAYED), 299, T(L"Oublier les émulateurs ajoutés", L"Forget added emulators"));
+        AppendMenuW(m, MF_POPUP, (UINT_PTR)me, T(L"Mon émulateur n'est pas reconnu", L"My emulator is not detected"));
         AppendMenuW(m, MF_STRING, 3, T(L"Raccourcis clavier…", L"Keyboard shortcuts…"));
         AppendMenuW(m, MF_STRING | (demarrage_actif() ? MF_CHECKED : 0), 7,
                     T(L"S'ouvrir tout seul avec mes jeux (Souldew, melonDS…)", L"Open by itself with my games (Souldew, melonDS…)"));
@@ -2027,6 +2076,30 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         int c = TrackPopupMenu(m, TPM_RETURNCMD, p.x, p.y, 0, h, NULL);
         DestroyMenu(m);
         if (c >= 100 && c < 106) g_taux = taux[c - 100];
+        else if (c == 299) {
+            g_emus_plus[0] = 0;
+            MessageBoxW(h, T(L"Les émulateurs ajoutés à la main sont oubliés.", L"Hand-added emulators are forgotten."), L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
+        } else if (c >= 300 && c < 340) {
+            const wchar_t *pg = progs[c - 300];
+            int deja = 0;
+            for (int i = 0; i < NB_EMUS; i++) if (wcsstr(pg, EMUS[i])) deja = 1;
+            if (deja) MessageBoxW(h, T(L"Celui-ci est déjà reconnu : lance une partie et le compteur le lit tout seul.", L"This one is already detected: start a game and the counter reads it by itself."), L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
+            else if (emu_connu(pg)) {   /* re-clic = on le retire */
+                wchar_t tmp[512] = L"", src[512]; wcscpy(src, g_emus_plus);
+                wchar_t *ctx = NULL;
+                for (wchar_t *t = wcstok_s(src, L"|", &ctx); t; t = wcstok_s(NULL, L"|", &ctx)) if (*t && wcscmp(t, pg)) { if (tmp[0]) wcscat(tmp, L"|"); wcscat(tmp, t); }
+                wcscpy(g_emus_plus, tmp);
+            } else if (wcslen(g_emus_plus) + wcslen(pg) + 2 < 512) {
+                if (g_emus_plus[0]) wcscat(g_emus_plus, L"|");
+                wcscat(g_emus_plus, pg);
+                wchar_t msg[600];
+                swprintf(msg, 600, T(L"« %ls » est ajouté comme émulateur.\n\nLance ta partie (Noir 2 / Blanc 2 / Boundless) : le compteur va chercher le jeu dans sa mémoire, comme pour melonDS. "
+                                     L"Si « Recherche… » reste affiché, ce programme ne garde pas le jeu DS dans sa mémoire, ou ce n'est pas un jeu Gen 5.",
+                                     L"\"%ls\" is added as an emulator.\n\nStart your game (Black 2 / White 2 / Boundless): the counter will look for the game in its memory, like with melonDS. "
+                                     L"If \"Searching…\" stays on, this program doesn't keep the DS game in its memory, or it isn't a Gen 5 game."), pg);
+                MessageBoxW(h, msg, L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
+            }
+        }
         else if (c == 1) g_pause = !g_pause;
         else if (c == 5) g_muet = !g_muet;
         else if (c == 6) g_nospoil = !g_nospoil;
@@ -2053,7 +2126,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                               : T(L"Désactivé : le compteur ne démarre plus avec Windows.", L"Off: the counter no longer starts with Windows."),
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
         } else if (c == 11)
-            MessageBoxW(h, T(L"Compteur Shiny v1.6\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.6\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
+            MessageBoxW(h, T(L"Compteur Shiny v1.7\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.7\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
                         T(L"À propos", L"About"), MB_OK | MB_ICONINFORMATION);
         else if (c == 12) {
             g_en = !g_en;

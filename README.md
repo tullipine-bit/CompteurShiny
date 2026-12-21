@@ -13,7 +13,7 @@ Il existe en deux versions sur PC, plus une version téléphone :
 
 | | **BetaCompteur** (programme Windows) | **Compteur intégré à Souldew** |
 |---|---|---|
-| Pour qui | melonDS, DeSmuME, Souldew | Souldew 3.3.2 |
+| Pour qui | melonDS, DeSmuME, LinkCable, RetroArch, Souldew (+ tout autre émulateur choisi dans ⚙) | Souldew 3.3.2 |
 | Rencontres, chaîne, shinies, phases | ✅ | ✅ |
 | Alerte (bannière, son, notification), No spoil | ✅ | ✅ |
 | Choisir sa chasse, Pokédex, Mes shinies | ✅ | ✅ |

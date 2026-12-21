@@ -1,5 +1,9 @@
-COMPTEUR SHINY v1.6 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
+COMPTEUR SHINY v1.7 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
 ==================================================================================
+
+NOUVEAU (v1.7) : LinkCable et RetroArch sont reconnus comme melonDS et DeSmuME.
+Un autre emulateur ? Clic droit (ou ⚙) > "Mon emulateur n'est pas reconnu" :
+choisis-le dans la liste des programmes ouverts, le compteur le lit aussi.
 
 NOUVEAU (v1.6) : les memes boutons que le compteur de Souldew (sauf le Guide) :
 Historique, Ou trouver (les Pokemon de chaque route, lus dans TA ROM, meme
