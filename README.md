@@ -5,7 +5,7 @@
 [![Téléchargements](https://img.shields.io/github/downloads/tullipine-bit/CompteurShiny/total?label=t%C3%A9l%C3%A9chargements&color=ffd447&style=for-the-badge)](https://github.com/tullipine-bit/CompteurShiny/releases) [![Version](https://img.shields.io/github/v/release/tullipine-bit/CompteurShiny?label=version&color=3be3ff&style=for-the-badge)](https://github.com/tullipine-bit/CompteurShiny/releases/latest)
 
 
-Un compteur de shinies **100 % automatique** pour Pokémon Noir 2 / Blanc 2 et **Boundless Black 2** : il reconnaît chaque Pokémon sauvage combattu, devine ta chasse, compte la chaîne et te prévient dès qu'un shiny apparaît.
+Un compteur de shinies **100 % automatique** pour les Pokémon DS de **4ᵉ et 5ᵉ génération** (Diamant, Perle, Platine, HeartGold, SoulSilver, Noir/Blanc 1 et 2) et leurs hacks comme **Boundless Black 2** ou Renegade Platinum : il reconnaît chaque Pokémon sauvage combattu, devine ta chasse, compte la chaîne et te prévient dès qu'un shiny apparaît.
 
 Il existe en deux versions sur PC, plus une version téléphone :
 
@@ -100,7 +100,7 @@ Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALL
 
 ## 🇬🇧 English
 
-**Shiny Counter** — a fully automatic shiny counter for **Pokémon Black 2 / White 2 and Boundless Black 2**, by tullipine-bit.
+**Shiny Counter** — a fully automatic shiny counter for **Gen 4 and Gen 5 DS Pokémon games** (Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black/White 1 and 2) and their hacks like **Boundless Black 2** or Renegade Platinum, by tullipine-bit.
 
 - 📱 **Phone version** (any emulator, Android and iPhone): **[tullipine-bit.github.io/CompteurShiny/telephone](https://tullipine-bit.github.io/CompteurShiny/telephone/)** – manual counter, Pokédex and shinies read from your save, Where to find read from your ROM, Coup Critique teams, history, settings. Add it to your home screen; works offline.
 - Counts every **wild battle** by itself (never trainers, never your own Pokémon), with encounters, chain, phases, time, encounters/hour and an odds bar.

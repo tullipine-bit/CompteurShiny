@@ -1,5 +1,9 @@
-SHINY COUNTER v1.7 - Pokemon Black 2 / White 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
+SHINY COUNTER v1.8 - Pokemon Gen 4 and 5: Platinum, HGSS, Black/White 1 and 2, Boundless Black 2 (melonDS, DeSmuME, Souldew)
 ==================================================================================
+
+NEW (v1.8): Gen 4 now counts by itself too: Diamond, Pearl, Platinum, HeartGold,
+SoulSilver and their hacks (Renegade Platinum...). The counter finds the generation
+by itself. (Where to find and the Guide stay Gen 5.)
 
 NEW (v1.7): LinkCable and RetroArch are detected like melonDS and DeSmuME.
 Another emulator? Right-click (or ⚙) > "My emulator is not detected":

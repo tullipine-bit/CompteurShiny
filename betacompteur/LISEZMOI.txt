@@ -1,5 +1,9 @@
-COMPTEUR SHINY v1.7 - Pokemon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME)
+COMPTEUR SHINY v1.8 - Pokemon Gen 4 et 5 : Platine, HGSS, Noir/Blanc 1 et 2, Boundless Black 2 (melonDS, DeSmuME)
 ==================================================================================
+
+NOUVEAU (v1.8) : la 4e generation compte aussi toute seule : Diamant, Perle, Platine,
+HeartGold, SoulSilver et leurs hacks (Renegade Platinum...). Le compteur reconnait
+la generation tout seul. (Ou trouver et le Guide restent pour la Gen 5.)
 
 NOUVEAU (v1.7) : LinkCable et RetroArch sont reconnus comme melonDS et DeSmuME.
 Un autre emulateur ? Clic droit (ou ⚙) > "Mon emulateur n'est pas reconnu" :

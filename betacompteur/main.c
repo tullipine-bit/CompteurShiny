@@ -1,5 +1,5 @@
 /* Compteur Shiny v1.0 — © 2026 tullipine-bit, créé par tullipine-bit (licence GPL-3.0)
- * Pokémon Noir 2 / Blanc 2 / Boundless Black 2 (melonDS, DeSmuME, Souldew)
+ * Pokémon 4e et 5e génération : Diamant/Perle/Platine, HeartGold/SoulSilver, Noir/Blanc 1 et 2, Boundless Black 2 (melonDS, DeSmuME, Souldew…)
  * Petit programme Windows autonome : lit la mémoire de l'émulateur (sans rien modifier),
  * compte les Pokémon sauvages, devine la chasse en cours et signale les shinies.
  */
@@ -717,6 +717,16 @@ static DWORD WINAPI session_run(LPVOID arg) {
             if (c > bn) { bn = c; joueur = id; }
         }
         journal("ID du joueur retenu : TID %u SID %u (%d fois)", joueur >> 16, joueur & 0xFFFF, bn);
+        /* 4e ou 5e génération ? Dans l'équipe, les Pokémon se suivent tous les 236 octets en Gen 4
+           (Diamant/Perle/Platine/HGSS) et tous les 220 en Gen 5 (Noir/Blanc 1 et 2). */
+        int pas236 = 0, pas220 = 0;
+        for (size_t i = 0; i < L.n; i++)
+            for (size_t j = 0; j < L.n; j++) {
+                if (L.v[j].addr == L.v[i].addr + 236) pas236++;
+                if (L.v[j].addr == L.v[i].addr + 220) pas220++;
+            }
+        int gen4 = pas236 > pas220;
+        journal("Generation detectee : %d (pas de 236 : %d, pas de 220 : %d)", gen4 ? 4 : 5, pas236, pas220);
         uint16_t ot_joueur[8] = {0};
         for (size_t i = 0; i < L.n; i++)
             if ((((uint32_t)L.v[i].tid << 16) | L.v[i].sid) == joueur) { memcpy(ot_joueur, L.v[i].ot, sizeof(ot_joueur)); break; }
@@ -767,7 +777,9 @@ static DWORD WINAPI session_run(LPVOID arg) {
                 int nom_vide = !mo->ot[0] || mo->ot[0] == 0xFFFF;
                 int meme_nom = !ot_joueur[0] || nom_vide || memcmp(mo->ot, ot_joueur, sizeof(ot_joueur)) == 0;
                 if (meme_id && meme_nom && !mo->oeuf) sauvage_ajout(mo->pid);   /* jamais « possédé » */
-                if (copies < 2) {                                /* sur la carte : on attend un éventuel combat */
+                /* Gen 5 : un Pokémon combattu existe en 2 exemplaires ; 1 seul = visible sur la carte (patch des hacks).
+                   Gen 4 : pas de Pokémon sur la carte, 1 exemplaire suffit. */
+                if (copies < (gen4 ? 1 : 2)) {                   /* sur la carte : on attend un éventuel combat */
                     if (carte_ajout(mo->pid))
                         journal("Pokemon sur la carte (pas de combat) : %ls niv %u", nom(mo->species), mo->level);
                     continue;
@@ -840,7 +852,7 @@ static DWORD WINAPI surveillance(LPVOID p) {
             (void)vrais;
         }
         else if (ref) { wcscpy(msg, T(L"Accès refusé à l'émulateur (lancez le compteur en administrateur)", L"Access to the emulator denied (run the counter as administrator)")); col = C_RED; }
-        else { wcscpy(msg, T(L"Lancez melonDS, DeSmuME, LinkCable ou RetroArch…", L"Start melonDS, DeSmuME, LinkCable or RetroArch…")); col = C_MUTED; }
+        else { wcscpy(msg, T(L"Lancez votre jeu (melonDS, DeSmuME, LinkCable, RetroArch…)", L"Start your game (melonDS, DeSmuME, LinkCable, RetroArch…)")); col = C_MUTED; }
         if (wcscmp(msg, dernier)) { wcscpy(dernier, msg); etat(msg, col); }
         Sleep(1500);
     }
@@ -2093,10 +2105,10 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (g_emus_plus[0]) wcscat(g_emus_plus, L"|");
                 wcscat(g_emus_plus, pg);
                 wchar_t msg[600];
-                swprintf(msg, 600, T(L"« %ls » est ajouté comme émulateur.\n\nLance ta partie (Noir 2 / Blanc 2 / Boundless) : le compteur va chercher le jeu dans sa mémoire, comme pour melonDS. "
-                                     L"Si « Recherche… » reste affiché, ce programme ne garde pas le jeu DS dans sa mémoire, ou ce n'est pas un jeu Gen 5.",
-                                     L"\"%ls\" is added as an emulator.\n\nStart your game (Black 2 / White 2 / Boundless): the counter will look for the game in its memory, like with melonDS. "
-                                     L"If \"Searching…\" stays on, this program doesn't keep the DS game in its memory, or it isn't a Gen 5 game."), pg);
+                swprintf(msg, 600, T(L"« %ls » est ajouté comme émulateur.\n\nLance ta partie (Gen 4 ou 5 : Platine, HGSS, Noir 2, Boundless…) : le compteur va chercher le jeu dans sa mémoire, comme pour melonDS. "
+                                     L"Si « Recherche… » reste affiché, ce programme ne garde pas le jeu DS dans sa mémoire, ou ce n'est pas un jeu Gen 4 ou 5.",
+                                     L"\"%ls\" is added as an emulator.\n\nStart your game (Gen 4 or 5: Platinum, HGSS, Black 2, Boundless…): the counter will look for the game in its memory, like with melonDS. "
+                                     L"If \"Searching…\" stays on, this program doesn't keep the DS game in its memory, or it isn't a Gen 4 or 5 game."), pg);
                 MessageBoxW(h, msg, L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
             }
         }
@@ -2126,7 +2138,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                               : T(L"Désactivé : le compteur ne démarre plus avec Windows.", L"Off: the counter no longer starts with Windows."),
                         L"Compteur Shiny", MB_OK | MB_ICONINFORMATION);
         } else if (c == 11)
-            MessageBoxW(h, T(L"Compteur Shiny v1.7\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.7\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
+            MessageBoxW(h, T(L"Compteur Shiny v1.8\n\nCréé par tullipine-bit.\n© 2026 tullipine-bit — licence GPL-3.0\n\ngithub.com/tullipine-bit/CompteurShiny", L"Shiny Counter v1.8\n\nMade by tullipine-bit.\n© 2026 tullipine-bit — GPL-3.0 license\n\ngithub.com/tullipine-bit/CompteurShiny"),
                         T(L"À propos", L"About"), MB_OK | MB_ICONINFORMATION);
         else if (c == 12) {
             g_en = !g_en;
