@@ -1,0 +1,16 @@
+{
+  "name": "Compteur Shiny",
+  "short_name": "Shiny",
+  "description": "Compteur de shiny pour Pokémon Noir 2 / Blanc 2 / Boundless Black 2 – par tullipine-bit",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0e1c",
+  "theme_color": "#0b0e1c",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

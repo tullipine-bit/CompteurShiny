@@ -7,7 +7,9 @@
 
 Un compteur de shinies **100 % automatique** pour Pokémon Noir 2 / Blanc 2 et **Boundless Black 2** : il reconnaît chaque Pokémon sauvage combattu, devine ta chasse, compte la chaîne et te prévient dès qu'un shiny apparaît.
 
-Il existe en deux versions :
+Il existe en deux versions sur PC, plus une version téléphone :
+
+> 📱 **Sur téléphone** (DraStic, melonDS, RetroArch… Android et iPhone) : **[tullipine-bit.github.io/CompteurShiny/telephone](https://tullipine-bit.github.io/CompteurShiny/telephone/)**. Compteur **à la main** (+1 / −1, Shiny trouvé !), Pokédex et shinies lus dans ta sauvegarde, Où trouver lu dans ta ROM, Équipes Coup Critique, historique, réglages. Ouvre le lien puis « Ajouter à l'écran d'accueil ». Tout reste sur le téléphone ; ça marche aussi sans internet.
 
 | | **BetaCompteur** (programme Windows) | **Compteur intégré à Souldew** |
 |---|---|---|
@@ -100,6 +102,7 @@ Une mise à jour de Souldew efface ces fichiers : il suffit de relancer `INSTALL
 
 **Shiny Counter** — a fully automatic shiny counter for **Pokémon Black 2 / White 2 and Boundless Black 2**, by tullipine-bit.
 
+- 📱 **Phone version** (any emulator, Android and iPhone): **[tullipine-bit.github.io/CompteurShiny/telephone](https://tullipine-bit.github.io/CompteurShiny/telephone/)** – manual counter, Pokédex and shinies read from your save, Where to find read from your ROM, Coup Critique teams, history, settings. Add it to your home screen; works offline.
 - Counts every **wild battle** by itself (never trainers, never your own Pokémon), with encounters, chain, phases, time, encounters/hour and an odds bar.
 - Shiny alert: banner, sound, Windows notification, "No spoil" mode. Uses the game's exact shiny rule: no false shinies.
 - Pokédex with a ★ My shinies tab, shiny gallery, history, −1 / +1 buttons, backup / restore of your numbers.
